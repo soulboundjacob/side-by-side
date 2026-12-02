@@ -786,6 +786,11 @@
   "h": 176,
   "w": 96
  },
+ "r1_front": {
+  "f": "r1_front.webp",
+  "h": 640,
+  "w": 360
+ },
  "r1_hat_aj": {
   "f": "r1_hat_aj.webp",
   "h": 50,

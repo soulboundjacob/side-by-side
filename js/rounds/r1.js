@@ -9,10 +9,10 @@
 //   won   server time the last item went on                                      (AJ writes)
 // live/ivy { x, y, on }   the beam
 // live/aj  { x, y, i, d } AJ's finger, the item he carries (-1 for none), finger down
-import { Round } from './base.js?v=2612021717';
-import { Track, clamp, ease } from '../stage.js?v=2612021717';
-import { RENDER_DELAY } from '../config.js?v=2612021717';
-import { Particles, Punch, punchAbout } from '../juice.js?v=2612021717';
+import { Round } from './base.js?v=2612021748';
+import { Track, clamp, ease } from '../stage.js?v=2612021748';
+import { RENDER_DELAY } from '../config.js?v=2612021748';
+import { Particles, Punch, punchAbout } from '../juice.js?v=2612021748';
 
 // w, h: size as drawn; ay: where the peg sits in the sprite (0 = top)
 const ITEMS = [
@@ -62,7 +62,7 @@ export class R1 extends Round {
   }
 
   async load() {
-    const keys = ['r1_room', 'r1_fig_ivy', 'r1_fig_aj', 'glove', 'paint_*', ...ITEMS.map(t => 'r1_' + t.k), ...ITEMS.map(t => 'r1_' + t.k + '_on')];
+    const keys = ['r1_room', 'r1_front', 'r1_fig_ivy', 'r1_fig_aj', 'glove', 'paint_*', ...ITEMS.map(t => 'r1_' + t.k), ...ITEMS.map(t => 'r1_' + t.k + '_on')];
     await Promise.all([
       this.ctx.art.load(keys),
       this.ctx.fx.load(['wind_loop', 'torch_on', 'torch_off', 'flicker', 'crank1', 'crank2', 'crank3', 'grab', 'drop', 'wear', 'nope', 'power_on']),
@@ -371,6 +371,14 @@ export class R1 extends Round {
     // carried gear
     const c = this.carriedNow();
     if (c) this.drawItem(g, c.i, c.x, c.y, { lift: true });
+    // foreground garland, nearest the camera: drifts a little with tilt (parallax)
+    if (art.has('r1_front')) {
+      const t = this.ctx.sensors.live() ? this.ctx.sensors.tilt() : { x: 0, y: 0 };
+      this.par = this.par || { x: 0, y: 0 };
+      this.par.x += (Math.max(-9, Math.min(9, t.x * 22)) - this.par.x) * Math.min(1, dt * 6);
+      this.par.y += (Math.max(-6, Math.min(6, t.y * 14)) - this.par.y) * Math.min(1, dt * 6);
+      art.draw(g, 'r1_front', 180 + this.par.x, 320 + this.par.y, { w: 372, h: 662 });
+    }
 
     this.drawDark(g, dt);
     if (this.confettiAt && performance.now() >= this.confettiAt) {
@@ -456,7 +464,7 @@ export class R1 extends Round {
     const dg = d.getContext('2d');
     dg.setTransform(1, 0, 0, 1, 0, 0);
     dg.clearRect(0, 0, W, H);
-    let A = this.ctx.answers ? 0.55 : 0.95;
+    let A = this.ctx.answers ? 0.55 : 0.975;
     if (this.st.won) {
       const t = this.wonLocal ? (performance.now() - this.wonLocal) / 1000 : 9;
       A *= t < 0.25 ? 0.4 : t < 0.4 ? 1 : t < 0.55 ? 0.3 : t < 0.7 ? 0.9 : Math.max(0, 1 - (t - 0.7) / 1.1);
