@@ -9,9 +9,9 @@
 //   won   server time the last item went on                                      (AJ writes)
 // live/ivy { x, y, on }   the beam
 // live/aj  { x, y, i, d } AJ's finger, the item he carries (-1 for none), finger down
-import { Round } from './base.js?v=2612021546';
-import { Track, clamp, ease } from '../stage.js?v=2612021546';
-import { RENDER_DELAY } from '../config.js?v=2612021546';
+import { Round } from './base.js?v=2612021604';
+import { Track, clamp, ease } from '../stage.js?v=2612021604';
+import { RENDER_DELAY } from '../config.js?v=2612021604';
 
 // w, h: size as drawn; ay: where the peg sits in the sprite (0 = top)
 const ITEMS = [
