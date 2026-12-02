@@ -1,0 +1,1187 @@
+{
+ "choc_A": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 0,
+  "sy": 0,
+  "w": 30
+ },
+ "choc_B": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 90,
+  "sy": 0,
+  "w": 30
+ },
+ "choc_C": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 180,
+  "sy": 0,
+  "w": 30
+ },
+ "choc_D": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 270,
+  "sy": 0,
+  "w": 30
+ },
+ "choc_E": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 360,
+  "sy": 0,
+  "w": 30
+ },
+ "choc_F": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 450,
+  "sy": 0,
+  "w": 30
+ },
+ "choc_G": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 540,
+  "sy": 0,
+  "w": 30
+ },
+ "choc_H": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 0,
+  "sy": 90,
+  "w": 30
+ },
+ "choc_I": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 90,
+  "sy": 90,
+  "w": 30
+ },
+ "choc_J": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 180,
+  "sy": 90,
+  "w": 30
+ },
+ "choc_K": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 270,
+  "sy": 90,
+  "w": 30
+ },
+ "choc_L": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 360,
+  "sy": 90,
+  "w": 30
+ },
+ "choc_M": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 450,
+  "sy": 90,
+  "w": 30
+ },
+ "choc_N": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 540,
+  "sy": 90,
+  "w": 30
+ },
+ "choc_O": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 0,
+  "sy": 180,
+  "w": 30
+ },
+ "choc_P": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 90,
+  "sy": 180,
+  "w": 30
+ },
+ "choc_Q": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 180,
+  "sy": 180,
+  "w": 30
+ },
+ "choc_R": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 270,
+  "sy": 180,
+  "w": 30
+ },
+ "choc_S": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 360,
+  "sy": 180,
+  "w": 30
+ },
+ "choc_T": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 450,
+  "sy": 180,
+  "w": 30
+ },
+ "choc_U": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 540,
+  "sy": 180,
+  "w": 30
+ },
+ "choc_V": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 0,
+  "sy": 270,
+  "w": 30
+ },
+ "choc_W": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 90,
+  "sy": 270,
+  "w": 30
+ },
+ "choc_X": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 180,
+  "sy": 270,
+  "w": 30
+ },
+ "choc_Y": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 270,
+  "sy": 270,
+  "w": 30
+ },
+ "choc_Z": {
+  "f": "choc_atlas.webp",
+  "h": 30,
+  "sh": 90,
+  "sw": 90,
+  "sx": 360,
+  "sy": 270,
+  "w": 30
+ },
+ "fig_aj": {
+  "ax": 0.5,
+  "ay": 1.0,
+  "f": "fig_aj.webp",
+  "h": 176,
+  "w": 96
+ },
+ "fig_ivy": {
+  "ax": 0.5,
+  "ay": 1.0,
+  "f": "fig_ivy.webp",
+  "h": 176,
+  "w": 96
+ },
+ "fin_bulb_blue": {
+  "f": "fin_bulb_blue.webp",
+  "h": 26,
+  "w": 18
+ },
+ "fin_bulb_gold": {
+  "f": "fin_bulb_gold.webp",
+  "h": 26,
+  "w": 18
+ },
+ "fin_bulb_off": {
+  "f": "fin_bulb_off.webp",
+  "h": 26,
+  "w": 18
+ },
+ "fin_bulb_rose": {
+  "f": "fin_bulb_rose.webp",
+  "h": 26,
+  "w": 18
+ },
+ "fin_bulb_white": {
+  "f": "fin_bulb_white.webp",
+  "h": 26,
+  "w": 18
+ },
+ "frost_A": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 0,
+  "sy": 0,
+  "w": 76
+ },
+ "frost_B": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 228,
+  "sy": 0,
+  "w": 76
+ },
+ "frost_C": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 456,
+  "sy": 0,
+  "w": 76
+ },
+ "frost_D": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 684,
+  "sy": 0,
+  "w": 76
+ },
+ "frost_E": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 912,
+  "sy": 0,
+  "w": 76
+ },
+ "frost_F": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 1140,
+  "sy": 0,
+  "w": 76
+ },
+ "frost_G": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 1368,
+  "sy": 0,
+  "w": 76
+ },
+ "frost_H": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 0,
+  "sy": 228,
+  "w": 76
+ },
+ "frost_I": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 228,
+  "sy": 228,
+  "w": 76
+ },
+ "frost_J": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 456,
+  "sy": 228,
+  "w": 76
+ },
+ "frost_K": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 684,
+  "sy": 228,
+  "w": 76
+ },
+ "frost_L": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 912,
+  "sy": 228,
+  "w": 76
+ },
+ "frost_M": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 1140,
+  "sy": 228,
+  "w": 76
+ },
+ "frost_N": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 1368,
+  "sy": 228,
+  "w": 76
+ },
+ "frost_O": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 0,
+  "sy": 456,
+  "w": 76
+ },
+ "frost_P": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 228,
+  "sy": 456,
+  "w": 76
+ },
+ "frost_Q": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 456,
+  "sy": 456,
+  "w": 76
+ },
+ "frost_R": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 684,
+  "sy": 456,
+  "w": 76
+ },
+ "frost_S": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 912,
+  "sy": 456,
+  "w": 76
+ },
+ "frost_T": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 1140,
+  "sy": 456,
+  "w": 76
+ },
+ "frost_U": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 1368,
+  "sy": 456,
+  "w": 76
+ },
+ "frost_V": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 0,
+  "sy": 684,
+  "w": 76
+ },
+ "frost_W": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 228,
+  "sy": 684,
+  "w": 76
+ },
+ "frost_X": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 456,
+  "sy": 684,
+  "w": 76
+ },
+ "frost_Y": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 684,
+  "sy": 684,
+  "w": 76
+ },
+ "frost_Z": {
+  "f": "frost_atlas.webp",
+  "h": 76,
+  "sh": 228,
+  "sw": 228,
+  "sx": 912,
+  "sy": 684,
+  "w": 76
+ },
+ "glove": {
+  "f": "glove.webp",
+  "h": 34,
+  "w": 34
+ },
+ "hero": {
+  "ax": 0.5,
+  "ay": 0.5,
+  "f": "hero.webp",
+  "h": 250,
+  "w": 340
+ },
+ "icon": {
+  "f": "icon.png",
+  "h": 512,
+  "w": 512
+ },
+ "paint_A": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 0,
+  "sy": 0,
+  "w": 44
+ },
+ "paint_B": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 132,
+  "sy": 0,
+  "w": 44
+ },
+ "paint_C": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 264,
+  "sy": 0,
+  "w": 44
+ },
+ "paint_D": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 396,
+  "sy": 0,
+  "w": 44
+ },
+ "paint_E": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 528,
+  "sy": 0,
+  "w": 44
+ },
+ "paint_F": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 660,
+  "sy": 0,
+  "w": 44
+ },
+ "paint_G": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 792,
+  "sy": 0,
+  "w": 44
+ },
+ "paint_H": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 0,
+  "sy": 132,
+  "w": 44
+ },
+ "paint_I": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 132,
+  "sy": 132,
+  "w": 44
+ },
+ "paint_J": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 264,
+  "sy": 132,
+  "w": 44
+ },
+ "paint_K": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 396,
+  "sy": 132,
+  "w": 44
+ },
+ "paint_L": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 528,
+  "sy": 132,
+  "w": 44
+ },
+ "paint_M": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 660,
+  "sy": 132,
+  "w": 44
+ },
+ "paint_N": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 792,
+  "sy": 132,
+  "w": 44
+ },
+ "paint_O": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 0,
+  "sy": 264,
+  "w": 44
+ },
+ "paint_P": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 132,
+  "sy": 264,
+  "w": 44
+ },
+ "paint_Q": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 264,
+  "sy": 264,
+  "w": 44
+ },
+ "paint_R": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 396,
+  "sy": 264,
+  "w": 44
+ },
+ "paint_S": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 528,
+  "sy": 264,
+  "w": 44
+ },
+ "paint_T": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 660,
+  "sy": 264,
+  "w": 44
+ },
+ "paint_U": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 792,
+  "sy": 264,
+  "w": 44
+ },
+ "paint_V": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 0,
+  "sy": 396,
+  "w": 44
+ },
+ "paint_W": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 132,
+  "sy": 396,
+  "w": 44
+ },
+ "paint_X": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 264,
+  "sy": 396,
+  "w": 44
+ },
+ "paint_Y": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 396,
+  "sy": 396,
+  "w": 44
+ },
+ "paint_Z": {
+  "f": "paint_atlas.webp",
+  "h": 44,
+  "sh": 132,
+  "sw": 132,
+  "sx": 528,
+  "sy": 396,
+  "w": 44
+ },
+ "preview": {
+  "f": "preview.png",
+  "h": 630,
+  "w": 1200
+ },
+ "r1_fig_aj": {
+  "ax": 0.5,
+  "ay": 1.0,
+  "f": "r1_fig_aj.webp",
+  "h": 176,
+  "w": 96
+ },
+ "r1_fig_ivy": {
+  "ax": 0.5,
+  "ay": 1.0,
+  "f": "r1_fig_ivy.webp",
+  "h": 176,
+  "w": 96
+ },
+ "r1_hat_aj": {
+  "f": "r1_hat_aj.webp",
+  "h": 50,
+  "w": 62
+ },
+ "r1_hat_aj_on": {
+  "ax": 0.5,
+  "ay": 1.0,
+  "f": "r1_hat_aj_on.webp",
+  "h": 176,
+  "w": 96
+ },
+ "r1_hat_ivy": {
+  "f": "r1_hat_ivy.webp",
+  "h": 50,
+  "w": 62
+ },
+ "r1_hat_ivy_on": {
+  "ax": 0.5,
+  "ay": 1.0,
+  "f": "r1_hat_ivy_on.webp",
+  "h": 176,
+  "w": 96
+ },
+ "r1_mitts_aj": {
+  "ax": 0.5,
+  "ay": 0.1,
+  "f": "r1_mitts_aj.webp",
+  "h": 42,
+  "w": 56
+ },
+ "r1_mitts_aj_on": {
+  "ax": 0.5,
+  "ay": 1.0,
+  "f": "r1_mitts_aj_on.webp",
+  "h": 176,
+  "w": 96
+ },
+ "r1_mitts_ivy": {
+  "ax": 0.5,
+  "ay": 0.1,
+  "f": "r1_mitts_ivy.webp",
+  "h": 42,
+  "w": 56
+ },
+ "r1_mitts_ivy_on": {
+  "ax": 0.5,
+  "ay": 1.0,
+  "f": "r1_mitts_ivy_on.webp",
+  "h": 176,
+  "w": 96
+ },
+ "r1_room": {
+  "f": "r1_room.webp",
+  "h": 640,
+  "w": 360
+ },
+ "r1_scarf_aj": {
+  "ax": 0.5,
+  "ay": 0.06,
+  "f": "r1_scarf_aj.webp",
+  "h": 108,
+  "w": 42
+ },
+ "r1_scarf_aj_on": {
+  "ax": 0.5,
+  "ay": 1.0,
+  "f": "r1_scarf_aj_on.webp",
+  "h": 176,
+  "w": 96
+ },
+ "r1_scarf_ivy": {
+  "ax": 0.5,
+  "ay": 0.06,
+  "f": "r1_scarf_ivy.webp",
+  "h": 108,
+  "w": 42
+ },
+ "r1_scarf_ivy_on": {
+  "ax": 0.5,
+  "ay": 1.0,
+  "f": "r1_scarf_ivy_on.webp",
+  "h": 176,
+  "w": 96
+ },
+ "r2_base": {
+  "f": "r2_base.webp",
+  "h": 640,
+  "w": 360
+ },
+ "r2_machine": {
+  "f": "r2_machine.webp",
+  "h": 68,
+  "w": 46
+ },
+ "r2_shine": {
+  "f": "r2_shine.webp",
+  "h": 640,
+  "w": 360
+ },
+ "r2_wheel": {
+  "f": "r2_wheel.webp",
+  "h": 96,
+  "w": 96
+ },
+ "r3_aj": {
+  "f": "r3_aj.webp",
+  "h": 640,
+  "w": 360
+ },
+ "r3_ball": {
+  "f": "r3_ball.webp",
+  "h": 22,
+  "w": 22
+ },
+ "r3_gate": {
+  "f": "r3_gate.webp",
+  "h": 108,
+  "w": 12
+ },
+ "r3_ivy": {
+  "f": "r3_ivy.webp",
+  "h": 640,
+  "w": 360
+ },
+ "r3_lamp": {
+  "f": "r3_lamp.webp",
+  "h": 22,
+  "w": 22
+ },
+ "r3_lamp_on": {
+  "f": "r3_lamp_on.webp",
+  "h": 22,
+  "w": 22
+ },
+ "r4_crepe": {
+  "f": "r4_crepe.webp",
+  "h": 16,
+  "w": 78
+ },
+ "r4_crepe_raw": {
+  "f": "r4_crepe_raw.webp",
+  "h": 16,
+  "w": 78
+ },
+ "r4_fire": {
+  "ax": 0.5,
+  "ay": 0.9,
+  "f": "r4_fire.webp",
+  "h": 80,
+  "w": 90
+ },
+ "r4_kitchen": {
+  "f": "r4_kitchen.webp",
+  "h": 640,
+  "w": 360
+ },
+ "r4_lid": {
+  "f": "r4_lid.webp",
+  "h": 40,
+  "w": 104
+ },
+ "r4_pan": {
+  "ax": 0.42,
+  "ay": 0.5,
+  "f": "r4_pan.webp",
+  "h": 34,
+  "w": 120
+ },
+ "r4_plate": {
+  "f": "r4_plate.webp",
+  "h": 30,
+  "w": 92
+ },
+ "tile_A": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 0,
+  "sy": 0,
+  "w": 28
+ },
+ "tile_B": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 84,
+  "sy": 0,
+  "w": 28
+ },
+ "tile_C": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 168,
+  "sy": 0,
+  "w": 28
+ },
+ "tile_D": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 252,
+  "sy": 0,
+  "w": 28
+ },
+ "tile_E": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 336,
+  "sy": 0,
+  "w": 28
+ },
+ "tile_F": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 420,
+  "sy": 0,
+  "w": 28
+ },
+ "tile_G": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 504,
+  "sy": 0,
+  "w": 28
+ },
+ "tile_H": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 0,
+  "sy": 84,
+  "w": 28
+ },
+ "tile_I": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 84,
+  "sy": 84,
+  "w": 28
+ },
+ "tile_J": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 168,
+  "sy": 84,
+  "w": 28
+ },
+ "tile_K": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 252,
+  "sy": 84,
+  "w": 28
+ },
+ "tile_L": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 336,
+  "sy": 84,
+  "w": 28
+ },
+ "tile_M": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 420,
+  "sy": 84,
+  "w": 28
+ },
+ "tile_N": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 504,
+  "sy": 84,
+  "w": 28
+ },
+ "tile_O": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 0,
+  "sy": 168,
+  "w": 28
+ },
+ "tile_P": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 84,
+  "sy": 168,
+  "w": 28
+ },
+ "tile_Q": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 168,
+  "sy": 168,
+  "w": 28
+ },
+ "tile_R": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 252,
+  "sy": 168,
+  "w": 28
+ },
+ "tile_S": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 336,
+  "sy": 168,
+  "w": 28
+ },
+ "tile_T": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 420,
+  "sy": 168,
+  "w": 28
+ },
+ "tile_U": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 504,
+  "sy": 168,
+  "w": 28
+ },
+ "tile_V": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 0,
+  "sy": 252,
+  "w": 28
+ },
+ "tile_W": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 84,
+  "sy": 252,
+  "w": 28
+ },
+ "tile_X": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 168,
+  "sy": 252,
+  "w": 28
+ },
+ "tile_Y": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 252,
+  "sy": 252,
+  "w": 28
+ },
+ "tile_Z": {
+  "f": "tile_atlas.webp",
+  "h": 28,
+  "sh": 84,
+  "sw": 84,
+  "sx": 336,
+  "sy": 252,
+  "w": 28
+ }
+}

@@ -1,0 +1,466 @@
+// Round 1, Lights Out. The mudroom is dark. Ivy's phone is the flashlight
+// (tilt aims it); AJ drags the winter gear off the hooks onto the matching
+// figure, but can only hold what the beam lights. The flashlight dies twice
+// and Ivy shakes it back to life. Bare hooks show the words painted behind.
+//
+// r1 state:
+//   items { i0..i5: 'h' on its hook | 'f<x>' on the floor at x | 'ivy' | 'aj' worn }   (AJ writes)
+//   power 1|0, dead 0..2                                                         (Ivy writes)
+//   won   server time the last item went on                                      (AJ writes)
+// live/ivy { x, y, on }   the beam
+// live/aj  { x, y, i, d } AJ's finger, the item he carries (-1 for none), finger down
+import { Round } from './base.js';
+import { Track, clamp, ease } from '../stage.js';
+import { RENDER_DELAY } from '../config.js';
+
+// w, h: size as drawn; ay: where the peg sits in the sprite (0 = top)
+const ITEMS = [
+  { k: 'scarf_aj', who: 'aj', w: 42, h: 108, ay: 0.06 },
+  { k: 'hat_ivy', who: 'ivy', w: 62, h: 50, ay: 0.2 },
+  { k: 'mitts_aj', who: 'aj', w: 56, h: 42, ay: 0.1 },
+  { k: 'scarf_ivy', who: 'ivy', w: 42, h: 108, ay: 0.06 },
+  { k: 'hat_aj', who: 'aj', w: 62, h: 50, ay: 0.2 },
+  { k: 'mitts_ivy', who: 'ivy', w: 56, h: 42, ay: 0.1 },
+];
+const HOOK_Y = 158;
+const hookX = i => 45 + 54 * i;
+const FLOOR_Y = 606;
+const FIG = { ivy: { x: 112, y: 588 }, aj: { x: 252, y: 588 } };
+const BEAM_R = 66;
+const COLORS = { ivy: '#8CCFF2', aj: '#F08FAA' };
+
+export class R1 extends Round {
+  constructor(ctx) {
+    super(ctx);
+    this.st = { items: {}, power: 1, dead: 0, won: 0 };
+    this.beam = { x: 180, y: 300, on: 1 };      // Ivy: own; AJ: from the stream
+    this.beamTrack = new Track(RENDER_DELAY);
+    this.handTrack = new Track(RENDER_DELAY);
+    this.hand = null;                            // AJ's finger as Ivy sees it
+    this.carry = null;                           // AJ: { i, x, y, dark }
+    this.falls = [];                             // items falling to the floor
+    this.charge = 0;
+    this.flicker = 0;
+    this.lastPower = 1;
+    this.dieAt = 0;
+    this.dark = document.createElement('canvas');
+    this.ambience = null;
+    this.touchBeam = null;
+    this.tooDarkT = 0;
+    this.listen(ctx.net.watch('r1', v => this.onState(v || {})));
+    this.listen(ctx.net.onLive(ctx.other, v => this.onLive(v)));
+    if (this.role === 'ivy') {
+      this.listen(ctx.sensors.on('shake', () => this.crank(0.13)));
+    }
+    this.pointer({
+      down: p => this.down(p), move: p => this.move(p), up: p => this.up(p),
+    });
+  }
+
+  async load() {
+    const keys = ['r1_room', 'r1_fig_ivy', 'r1_fig_aj', 'glove', 'paint_*', ...ITEMS.map(t => 'r1_' + t.k), ...ITEMS.map(t => 'r1_' + t.k + '_on')];
+    await Promise.all([
+      this.ctx.art.load(keys),
+      this.ctx.fx.load(['wind_loop', 'torch_on', 'torch_off', 'flicker', 'crank1', 'crank2', 'crank3', 'grab', 'drop', 'wear', 'nope', 'power_on']),
+    ]);
+  }
+
+  // ---------------------------------------------------------------- state
+  item(i) { return (this.st.items && this.st.items['i' + i]) || 'h'; }
+  worn() { return ITEMS.filter((_, i) => this.item(i) === 'ivy' || this.item(i) === 'aj').length; }
+
+  onState(v) {
+    const prev = this.st;
+    this.st = { items: v.items || {}, power: v.power ?? 1, dead: v.dead || 0, won: v.won || 0 };
+    // Sounds for changes the other phone made.
+    for (let i = 0; i < ITEMS.length; i++) {
+      const a = (prev.items && prev.items['i' + i]) || 'h', b = this.item(i);
+      if (a === b) continue;
+      if (this.role === 'ivy') {
+        if (b === 'ivy' || b === 'aj') { this.ctx.fx.play('wear'); this.ctx.fx.buzz(15); }
+        else if (b[0] === 'f') {
+          const from = this.hand && this.hand.i === i ? this.hand : this.posOf(i, a);
+          this.falls.push({ i, x: +b.slice(1), y0: from.y, t: 0 });
+          this.ctx.fx.play('drop', { vol: 0.8 });
+        }
+      }
+    }
+    if (this.st.power !== this.lastPower) {
+      if (this.st.power === 0) { this.flicker = 0.9; this.ctx.fx.play('flicker'); }
+      else { this.ctx.fx.play('torch_on'); this.flicker = 0; }
+      this.lastPower = this.st.power;
+    }
+    if (v.won && !prev.won) {
+      this.wonLocal = performance.now();
+      this.ctx.fx.play('power_on'); this.ctx.fx.buzz(40);
+    }
+  }
+
+  onLive(v) {
+    // ignore a stray sample left over from another round
+    if (this.role === 'aj') { if ('on' in v) this.beamTrack.push({ t: v.t, x: v.x, y: v.y, on: v.on }); }
+    else if ('i' in v) this.handTrack.push({ t: v.t, x: v.x, y: v.y, i: v.i, d: v.d });
+  }
+
+  phase(p) {
+    if (p === 'play') {
+      this.ctx.countTip(this.role === 'ivy'
+        ? (this.ctx.motionOK() ? 'Hold your phone comfortably. That pose is the middle of the beam.' : 'Drag on your screen to aim.')
+        : 'Get ready to grab.');
+      this.buildControls();
+      if (!this.ambience) this.ambience = this.ctx.fx.loop('wind_loop', 0.5).start();
+    }
+    if (p === 'clue') this.ctx.controls.innerHTML = '';
+  }
+
+  start() {
+    this.ctx.countTip('');
+    if (this.role === 'ivy' && this.ctx.answers) this.beam.on = 1;
+  }
+
+  stop() { if (this.ambience) this.ambience.stop(); }
+
+  buildControls() {
+    const c = this.ctx.controls;
+    c.innerHTML = '';
+    if (this.role !== 'ivy') {
+      this.chip = document.createElement('div'); this.chip.className = 'ctl-row';
+      c.append(this.chip);
+      return;
+    }
+    const row = document.createElement('div'); row.className = 'ctl-row';
+    row.innerHTML = `<div class="chip" id="r1-charge" hidden></div><button class="big-ctl" id="r1-crank" hidden>Wind it up</button>`;
+    c.append(row);
+    const crank = row.querySelector('#r1-crank');
+    crank.onpointerdown = e => { e.preventDefault(); crank.classList.add('on'); this.crank(0.12); };
+    crank.onpointerup = crank.onpointercancel = () => crank.classList.remove('on');
+  }
+
+  // ---------------------------------------------------------------- Ivy: flashlight
+  crank(amount) {
+    if (this.role !== 'ivy' || !this.running || this.st.power === 1 || this.flicker > 0) return;
+    this.charge = Math.min(1, this.charge + amount);
+    this.ctx.fx.pick('crank', 3, { rate: 0.9 + this.charge * 0.3 }); this.ctx.fx.buzz(12);
+    if (this.charge >= 1) {
+      this.charge = 0;
+      this.ctx.net.patch('r1', { power: 1 });
+    }
+  }
+
+  updateIvy(dt) {
+    const s = this.ctx.sensors;
+    if (s.live()) {
+      const t = s.tilt();
+      // Gains chosen so the whole room is reachable from a ~35° hold: raising the
+      // top edge to upright only adds ~0.43 to t.y, so vertical needs more gain.
+      const tx = clamp(180 + t.x * 520, 10, 350), ty = clamp(330 + t.y * 700, 24, 630);
+      this.beam.x += (tx - this.beam.x) * Math.min(1, dt * 18);
+      this.beam.y += (ty - this.beam.y) * Math.min(1, dt * 18);
+    } else if (this.touchBeam) {
+      this.beam.x = this.touchBeam.x; this.beam.y = this.touchBeam.y;
+    }
+    this.beam.on = this.st.power === 1 ? 1 : 0;
+    this.ctx.net.live({ x: Math.round(this.beam.x), y: Math.round(this.beam.y), on: this.beam.on });
+
+    // The flashlight dies after the 2nd and 4th item go on.
+    const w = this.worn();
+    const due = (w >= 2 && this.st.dead < 1) || (w >= 4 && this.st.dead < 2);
+    if (due && w < ITEMS.length && this.st.power === 1) {
+      if (!this.dieAt) this.dieAt = this.t + 1.3;
+      if (this.t >= this.dieAt) {
+        this.dieAt = 0; this.charge = 0;
+        this.ctx.net.patch('r1', { power: 0, dead: this.st.dead + 1 });
+      }
+    }
+    const dead = this.st.power === 0;
+    const chip = document.getElementById('r1-charge'), crank = document.getElementById('r1-crank');
+    if (chip) {
+      chip.hidden = !dead;
+      chip.textContent = this.ctx.motionOK() ? `Shake to wind it up · ${Math.round(this.charge * 100)}%` : `${Math.round(this.charge * 100)}%`;
+      crank.hidden = !dead || this.ctx.motionOK();
+    }
+  }
+
+  // ---------------------------------------------------------------- AJ: carrying
+  lit(x, y, slack = 6) {
+    const b = this.beamNow();
+    if (this.ctx.answers) return true;
+    return b.on && Math.hypot(x - b.x, y - b.y) < BEAM_R + slack;
+  }
+
+  beamNow() {
+    if (this.role === 'ivy') return this.beam;
+    const s = this.beamTrack.at(this.ctx.now(), ['x', 'y']);
+    return s ? { x: s.x, y: s.y, on: s.on && this.st.power === 1 } : { x: -999, y: -999, on: 0 };
+  }
+
+  posOf(i, where = this.item(i)) {
+    const t = ITEMS[i];
+    if (where === 'h') return { x: hookX(i), y: HOOK_Y + t.h * (0.5 - t.ay) };
+    if (where[0] === 'f') return { x: +where.slice(1), y: FLOOR_Y - 12 };
+    const f = FIG[where];
+    return { x: f.x, y: f.y - 84 };
+  }
+
+  hit(p) {
+    for (let i = ITEMS.length - 1; i >= 0; i--) {
+      const w = this.item(i);
+      if (w === 'ivy' || w === 'aj') continue;
+      const c = this.posOf(i), t = ITEMS[i];
+      const hw = (w[0] === 'f' ? t.h : t.w) / 2 + 10, hh = (w[0] === 'f' ? t.w : t.h) / 2 + 10;
+      if (Math.abs(p.x - c.x) < hw && Math.abs(p.y - c.y) < hh) return i;
+    }
+    return -1;
+  }
+
+  down(p) {
+    if (!this.running) return;
+    if (this.role === 'ivy') {
+      if (!this.ctx.motionOK()) this.touchBeam = { x: clamp(p.x, 0, 360), y: clamp(p.y - 70, 20, 630) };
+      return;
+    }
+    this.finger = { x: p.x, y: p.y, d: 1 };
+    const i = this.hit(p);
+    if (i < 0) return;
+    const c = this.posOf(i);
+    if (!this.lit(c.x, c.y, 14)) {
+      this.ctx.fx.play('nope', { vol: 0.5 });
+      if (this.t - this.tooDarkT > 3) { this.tooDarkT = this.t; this.ctx.toast("Too dark to grab that. Ivy, shine it here."); }
+      return;
+    }
+    this.carry = { i, x: p.x, y: p.y - 30, dark: 0 };
+    this.ctx.fx.play('grab'); this.ctx.fx.buzz(10);
+  }
+
+  move(p) {
+    if (this.role === 'ivy') {
+      if (this.touchBeam) this.touchBeam = { x: clamp(p.x, 0, 360), y: clamp(p.y - 70, 20, 630) };
+      return;
+    }
+    if (this.finger) this.finger = { x: p.x, y: p.y, d: 1 };
+    if (this.carry) { this.carry.x = clamp(p.x, 10, 350); this.carry.y = clamp(p.y - 30, 20, FLOOR_Y - 10); }
+  }
+
+  up(p) {
+    if (this.role === 'ivy') return;
+    this.finger = this.finger ? { ...this.finger, d: 0 } : null;
+    if (!this.carry) return;
+    const c = this.carry; this.carry = null;
+    const t = ITEMS[c.i];
+    for (const who of ['ivy', 'aj']) {
+      const f = FIG[who];
+      if (Math.hypot(c.x - f.x, c.y - (f.y - 95)) < 78) {
+        if (who === t.who) {
+          this.ctx.net.write(`r1/items/i${c.i}`, who);
+          this.ctx.fx.play('wear'); this.ctx.fx.buzz(25);
+          this.checkWin(c.i, who);
+        } else {
+          this.ctx.fx.play('nope'); this.ctx.fx.buzz(30);
+          this.ctx.toast(`That one's ${who === 'ivy' ? "AJ's" : "Ivy's"}. Match the colors.`);
+          this.dropAt(c, f.x + (who === 'ivy' ? 60 : -60));
+        }
+        return;
+      }
+    }
+    this.dropAt(c, c.x);
+  }
+
+  dropAt(c, x) {
+    x = Math.round(clamp(x, 24, 336));
+    this.falls.push({ i: c.i, x, y0: c.y, t: 0 });
+    this.ctx.net.write(`r1/items/i${c.i}`, 'f' + x);
+    this.ctx.fx.play('drop'); this.ctx.fx.buzz(15);
+  }
+
+  checkWin(justI, who) {
+    let n = 0;
+    for (let i = 0; i < ITEMS.length; i++) {
+      const w = i === justI ? who : this.item(i);
+      if (w === 'ivy' || w === 'aj') n++;
+    }
+    if (n === ITEMS.length && !this.st.won) {
+      this.ctx.net.patch('r1', { won: Math.round(this.ctx.now()), power: 1 });
+      setTimeout(() => this.ctx.complete(), 2900);
+    }
+  }
+
+  updateAJ(dt) {
+    if (this.carry) {
+      if (this.lit(this.carry.x, this.carry.y)) this.carry.dark = 0;
+      else {
+        this.carry.dark += dt;
+        if (this.carry.dark > (this.st.power ? 0.45 : 0.15)) {
+          const c = this.carry; this.carry = null;
+          this.dropAt(c, c.x);
+          this.ctx.toast('It slipped in the dark. Light it up again.');
+        }
+      }
+    }
+    const f = this.finger || { x: -99, y: -99, d: 0 };
+    const c = this.carry;
+    this.ctx.net.live({ x: Math.round(c ? c.x : f.x), y: Math.round(c ? c.y : f.y), i: c ? c.i : -1, d: f.d || 0 });
+    if (this.chip) {
+      this.chip.innerHTML = this.st.power === 0 && !this.st.won
+        ? '<div class="chip">The flashlight died. Ivy is winding it up…</div>' : '';
+    }
+  }
+
+  update(dt) {
+    if (this.flicker > 0) this.flicker = Math.max(0, this.flicker - dt);
+    if (this.st.won) return;
+    if (this.role === 'ivy') this.updateIvy(dt); else this.updateAJ(dt);
+  }
+
+  // ---------------------------------------------------------------- drawing
+  draw(dt) {
+    const { stage, art } = this.ctx;
+    const g = stage.g;
+    stage.fit(0, 0);
+    stage.clear('#1a120c');
+    stage.board();
+    const v = stage.view();
+    g.fillStyle = '#2a1d14'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
+    art.draw(g, 'r1_room', 180, 320, { w: 360, h: 640, ph: '#3a2a1e' });
+    if (!art.has('r1_room')) this.drawRoomStandIn(g);
+
+    this.drawSign(g);
+    // hooks and hanging gear
+    for (let i = 0; i < ITEMS.length; i++) if (this.item(i) === 'h' && !this.isCarried(i)) this.drawItem(g, i, hookX(i), HOOK_Y, { ay: ITEMS[i].ay });
+    // floor
+    for (let i = 0; i < ITEMS.length; i++) {
+      const w = this.item(i);
+      if (w[0] !== 'f' || this.isCarried(i)) continue;
+      const fall = this.falls.find(f => f.i === i);
+      if (fall) {
+        fall.t += dt;
+        const k = Math.min(1, fall.t / 0.42);
+        const y = fall.y0 + (FLOOR_Y - 12 - fall.y0) * ease.out(k) ** 0.6;
+        this.drawItem(g, i, +w.slice(1), y, { rot: k * (i % 2 ? 1.2 : -1.2) });
+        if (k >= 1) this.falls.splice(this.falls.indexOf(fall), 1);
+      } else this.drawItem(g, i, +w.slice(1), FLOOR_Y - 12, { rot: i % 2 ? 1.2 : -1.2 });
+    }
+    // figures with worn gear
+    for (const who of ['ivy', 'aj']) {
+      const f = FIG[who];
+      art.draw(g, 'r1_fig_' + who, f.x, f.y, { w: 96, h: 176, ax: 0.5, ay: 1, ph: COLORS[who] });
+      // worn gear: each piece is drawn in the doll's own frame, so it lands in place
+      for (const part of ['scarf', 'mitts', 'hat']) {
+        const i = ITEMS.findIndex(t => t.k === `${part}_${who}`);
+        if (this.item(i) === who) art.draw(g, `r1_${part}_${who}_on`, f.x, f.y, { w: 96, h: 176, ax: 0.5, ay: 1, ph: 'rgba(0,0,0,0)' });
+      }
+    }
+    // carried gear
+    const c = this.carriedNow();
+    if (c) this.drawItem(g, c.i, c.x, c.y, { lift: true });
+
+    this.drawDark(g, dt);
+
+    // AJ's finger on Ivy's screen, so she can follow it over a call
+    if (this.role === 'ivy' && this.running && !this.st.won) {
+      const h = this.handTrack.at(this.ctx.now(), ['x', 'y']);
+      this.hand = h;
+      if (h && (h.d || h.i >= 0) && h.x > -50) {
+        stage.board();
+        art.draw(g, 'glove', h.x, h.y + (h.i >= 0 ? 30 : 0), { w: 34, h: 34, alpha: 0.9, ph: 'rgba(240,143,170,0.75)' });
+      }
+    }
+  }
+
+  isCarried(i) {
+    if (this.role === 'aj') return !!(this.carry && this.carry.i === i);
+    const h = this.handTrack.last();
+    return !!(h && h.i === i && this.item(i) !== 'ivy' && this.item(i) !== 'aj' && this.ctx.now() - h.t < 1500);
+  }
+
+  carriedNow() {
+    if (this.role === 'aj') return this.carry;
+    const h = this.handTrack.at(this.ctx.now(), ['x', 'y']);
+    if (!h || h.i < 0 || !this.isCarried(h.i)) return null;
+    return { i: h.i, x: h.x, y: h.y };
+  }
+
+  drawItem(g, i, x, y, o = {}) {
+    const t = ITEMS[i];
+    const scale = o.lift ? 1.08 : 1;
+    this.ctx.art.draw(g, 'r1_' + t.k, x, y, {
+      w: t.w * scale, h: t.h * scale, ay: o.ay ?? 0.5, rot: o.rot || 0, ph: COLORS[t.who],
+    });
+  }
+
+  drawSign(g) {
+    // Cut-paper letters pinned to the planks behind the gear.
+    const word = this.ctx.text.word, art = this.ctx.art;
+    const step = 33, x0 = 180 - (word.length - 1) * step / 2;
+    if (art.has('paint_A')) {
+      for (let k = 0; k < word.length; k++) {
+        if (word[k] === ' ') continue;
+        const rot = ((k * 37) % 7 - 3) * 0.02;
+        g.save(); g.globalAlpha = 0.35;
+        art.draw(g, 'paint_' + word[k], x0 + k * step + 1.5, 224, { w: 40, h: 40, rot, ph: 'rgba(0,0,0,0)' });
+        g.restore();
+        art.draw(g, 'paint_' + word[k], x0 + k * step, 222, { w: 40, h: 40, rot });
+      }
+      return;
+    }
+    g.save();
+    g.font = '600 38px Fraunces, Georgia, serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = 'rgba(246, 236, 214, 0.9)';
+    for (let k = 0; k < word.length; k++) {
+      g.save(); g.translate(x0 + k * step, 222); g.rotate(((k * 37) % 7 - 3) * 0.012);
+      g.fillText(word[k], 0, 0); g.restore();
+    }
+    g.restore();
+  }
+
+  drawRoomStandIn(g) {
+    // Grey-box only (no art yet): planks, window, floor.
+    g.fillStyle = '#3d2c1f';
+    for (let y = 0; y < 640; y += 40) { g.fillRect(0, y, 360, 38); }
+    g.fillStyle = '#1d2a3a'; g.fillRect(24, 40, 90, 80);
+    g.fillStyle = '#2b1c12'; g.fillRect(0, FLOOR_Y, 360, 40);
+  }
+
+  drawDark(g, dt) {
+    const { stage } = this.ctx;
+    const W = stage.cv.width, H = stage.cv.height;
+    const d = this.dark;
+    if (d.width !== W || d.height !== H) { d.width = W; d.height = H; }
+    const k = stage.dpr * stage.s;
+    const dg = d.getContext('2d');
+    dg.setTransform(1, 0, 0, 1, 0, 0);
+    dg.clearRect(0, 0, W, H);
+    let A = this.ctx.answers ? 0.55 : 0.95;
+    if (this.st.won) {
+      const t = this.wonLocal ? (performance.now() - this.wonLocal) / 1000 : 9;
+      A *= t < 0.25 ? 0.4 : t < 0.4 ? 1 : t < 0.55 ? 0.3 : t < 0.7 ? 0.9 : Math.max(0, 1 - (t - 0.7) / 1.1);
+    }
+    if (A <= 0.01) return;
+    dg.fillStyle = `rgba(3, 7, 9, ${A})`;
+    dg.fillRect(0, 0, W, H);
+    dg.setTransform(k, 0, 0, k, stage.dpr * stage.ox, stage.dpr * stage.oy);
+    dg.globalCompositeOperation = 'destination-out';
+    const hole = (x, y, r, a) => {
+      const gr = dg.createRadialGradient(x, y, r * 0.2, x, y, r);
+      gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(0.6, `rgba(0,0,0,${a * 0.85})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      dg.fillStyle = gr; dg.beginPath(); dg.arc(x, y, r, 0, 7); dg.fill();
+    };
+    hole(70, 80, 120, 0.28);                       // moonlight through the window
+    for (const who of ['ivy', 'aj']) hole(FIG[who].x, FIG[who].y - 90, 70, 0.2);
+    const b = this.beamNow();
+    let on = b.on;
+    if (this.flicker > 0) on = Math.random() < this.flicker * 0.7;
+    if (on && !this.st.won) hole(b.x, b.y, BEAM_R * 1.25, 1);
+    dg.globalCompositeOperation = 'source-over';
+    stage.screen();
+    g.drawImage(d, 0, 0, W / stage.dpr, H / stage.dpr);
+    stage.board();
+    if (on && !this.st.won) {
+      g.save(); g.globalCompositeOperation = 'lighter';
+      const gr = g.createRadialGradient(b.x, b.y, 4, b.x, b.y, BEAM_R * 1.2);
+      gr.addColorStop(0, 'rgba(255, 214, 150, 0.22)'); gr.addColorStop(1, 'rgba(255, 214, 150, 0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(b.x, b.y, BEAM_R * 1.2, 0, 7); g.fill();
+      g.restore();
+    }
+  }
+}

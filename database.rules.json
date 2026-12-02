@@ -1,0 +1,108 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "$code.matches(/^[CDFGHJKMNPRTVWX]{4}$/)",
+        ".write": "$code.matches(/^[CDFGHJKMNPRTVWX]{4}$/) && (data.exists() || newData.child('meta').exists())",
+        "meta": {
+          ".validate": "newData.hasChildren(['created', 'v'])",
+          "created": { ".validate": "newData.isNumber()" },
+          "v": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+        "players": {
+          "$role": {
+            ".validate": "($role === 'ivy' || $role === 'aj') && newData.hasChildren(['cid'])",
+            "cid": { ".validate": "newData.isString() && newData.val().length <= 32" },
+            "online": { ".validate": "newData.isBoolean()" },
+            "seen": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "game": {
+          "round": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
+          "phase": { ".validate": "newData.isString() && newData.val().matches(/^(intro|play|clue)$/)" },
+          "at": { ".validate": "newData.isNumber()" },
+          "epoch": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "answers": { ".validate": "newData.isBoolean()" },
+          "ready": {
+            "ivy": { ".validate": "newData.isBoolean()" },
+            "aj": { ".validate": "newData.isBoolean()" },
+            "$other": { ".validate": false }
+          },
+          "hints": {
+            "$r": { ".validate": "$r.matches(/^r[1-4]$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 2" }
+          },
+          "t": {
+            "$r": { ".validate": "$r.matches(/^r[1-4]$/) && newData.isNumber() && newData.val() >= 0" }
+          },
+          "$other": { ".validate": false }
+        },
+        "r1": {
+          "items": {
+            "$k": { ".validate": "$k.matches(/^i[0-5]$/) && newData.isString() && newData.val().matches(/^(h|ivy|aj|f[0-9]{1,3})$/)" }
+          },
+          "power": { ".validate": "newData.isNumber() && (newData.val() === 0 || newData.val() === 1)" },
+          "dead": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2" },
+          "won": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+        "r2": {
+          "ice": { ".validate": "newData.isString() && newData.val().length <= 800" },
+          "done": {
+            "$k": { ".validate": "$k.matches(/^l[0-9]$/) && newData.isBoolean()" }
+          },
+          "pen": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999" },
+          "won": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+        "r3": {
+          "got": {
+            "$k": { ".validate": "$k.matches(/^l[0-8]$/) && newData.isBoolean()" }
+          },
+          "cp": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20" },
+          "owner": { ".validate": "newData.isString() && newData.val().matches(/^(ivy|aj)$/)" },
+          "won": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+        "r4": {
+          "n": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 6" },
+          "turn": { ".validate": "newData.isString() && newData.val().matches(/^(ivy|aj)$/)" },
+          "flares": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2" },
+          "fire": { ".validate": "newData.isNumber() && (newData.val() === 0 || newData.val() === 1)" },
+          "miss": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "toss": {
+            "id": { ".validate": "newData.isNumber()" },
+            "s": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1" },
+            "t0": { ".validate": "newData.isNumber()" },
+            "from": { ".validate": "newData.isString() && newData.val().matches(/^(ivy|aj)$/)" },
+            "$other": { ".validate": false }
+          },
+          "res": {
+            "id": { ".validate": "newData.isNumber()" },
+            "hit": { ".validate": "newData.isBoolean()" },
+            "x": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          },
+          "won": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+        "live": {
+          "$role": {
+            ".validate": "($role === 'ivy' || $role === 'aj') && newData.hasChildren(['t'])",
+            "$k": { ".validate": "$k.matches(/^[a-z][a-z0-9]{0,5}$/) && (newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 64))" }
+          }
+        },
+        "ev": {
+          "$role": {
+            ".validate": "($role === 'ivy' || $role === 'aj') && newData.hasChildren(['k', 'n', 't'])",
+            "$k": { ".validate": "$k.matches(/^[a-z][a-z0-9]{0,5}$/) && (newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 64))" }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

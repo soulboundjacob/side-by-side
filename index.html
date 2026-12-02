@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0E3428">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Side by Side">
+<title>Side by Side</title>
+<meta name="description" content="A puzzle game for two phones.">
+<meta property="og:title" content="Side by Side">
+<meta property="og:description" content="A puzzle game for two phones.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://soulboundjacob.github.io/side-by-side/">
+<meta property="og:image" content="https://soulboundjacob.github.io/side-by-side/assets/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap">
+<link rel="stylesheet" href="css/app.css?v=1">
+</head>
+<body>
+<div id="app">
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <canvas id="stage" aria-hidden="true"></canvas>
+
+  <header id="hud" hidden>
+    <button class="hud-title" id="hud-title"><span id="hud-round">Round 1</span><b id="hud-name"></b></button>
+    <div class="hud-mid" id="hud-mid"></div>
+    <button class="hud-btn" id="hud-hint" aria-label="Hint">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>
+      <i class="dot" hidden></i>
+    </button>
+    <button class="hud-btn" id="hud-menu" aria-label="Menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </header>
+  <div id="controls"></div>
+
+  <main id="screens">
+    <section class="screen" id="s-boot">
+      <div class="center"><h1 class="title">Side by Side</h1><p class="tag" id="boot-msg">Loading…</p></div>
+    </section>
+
+    <section class="screen" id="s-title" hidden>
+      <div class="title-block">
+        <h1 class="title hold" id="title">Side by Side</h1>
+        <p class="tag">A puzzle game for two phones</p>
+      </div>
+      <div class="hero" id="hero"></div>
+      <div class="stack">
+        <button class="btn primary" id="b-start">Start a room</button>
+        <button class="btn" id="b-join">Join a room</button>
+      </div>
+      <details class="how">
+        <summary>How to play</summary>
+        <ol>
+          <li>One of you starts a room. The other joins with its code.</li>
+          <li>Pick who's holding which phone: Ivy or AJ.</li>
+          <li>Sit side by side, Ivy on the left. Apart? Call each other. It works over a call too.</li>
+          <li>There are four rounds, and each one hands you a clue. Hints are free.</li>
+        </ol>
+        <p>Turn your sound on.</p>
+      </details>
+    </section>
+
+    <section class="screen" id="s-join" hidden>
+      <button class="back" data-back="title" aria-label="Back">‹ Back</button>
+      <h2 class="h2">Enter the room code</h2>
+      <p class="sub">It's on the other phone.</p>
+      <div class="code-boxes" id="code-boxes"><i></i><i></i><i></i><i></i></div>
+      <p class="err" id="join-err" role="alert"></p>
+      <div class="keypad" id="keypad"></div>
+    </section>
+
+    <section class="screen" id="s-role" hidden>
+      <button class="back" id="role-back" aria-label="Back">‹ Back</button>
+      <div class="room-code">
+        <span class="label">Room code</span>
+        <span class="code" id="role-code"></span>
+        <span class="sub" id="role-tell">Tell the other phone this code.</span>
+      </div>
+      <h2 class="h2">Who's holding this phone?</h2>
+      <div class="seats">
+        <button class="seat ivy" data-role="ivy"><span class="pic"></span><b>Ivy</b><small></small></button>
+        <button class="seat aj" data-role="aj"><span class="pic"></span><b>AJ</b><small></small></button>
+      </div>
+      <p class="err" id="role-err" role="alert"></p>
+    </section>
+
+    <section class="screen" id="s-getset" hidden>
+      <h2 class="h2">Get set</h2>
+      <p class="sub" id="gs-hello"></p>
+      <button class="btn primary big" id="b-motion">Turn on motion and sound</button>
+      <p class="note" id="gs-note">Your phone will ask for permission. Tap Allow.</p>
+      <div class="seating" id="gs-seating" hidden>
+        <div class="phones"><span class="ph ivy">Ivy</span><span class="ph aj">AJ</span></div>
+        <p>Sit side by side: Ivy on the left, AJ on the right.</p>
+        <p class="sub">Apart? Call each other. Every round works over a call too.</p>
+      </div>
+      <button class="btn" id="b-set" hidden>I'm set</button>
+    </section>
+
+    <section class="screen" id="s-intro" hidden>
+      <div class="card glass intro">
+        <span class="kicker" id="in-kicker">Round 1 of 4</span>
+        <h2 class="title-2" id="in-name"></h2>
+        <p class="setup" id="in-setup"></p>
+        <div class="you" id="in-you"></div>
+        <div class="extra" id="in-extra"></div>
+      </div>
+      <div class="ready-row">
+        <button class="btn primary big" id="b-ready">Ready</button>
+        <p class="wait" id="in-wait"></p>
+      </div>
+    </section>
+
+    <section class="screen" id="s-clue" hidden>
+      <div class="clue-card paper" id="clue-card">
+        <span class="kicker" id="cl-kicker">Clue 1 of 4</span>
+        <h2 class="clue-words" id="cl-words"></h2>
+        <p class="clue-sub" id="cl-sub"></p>
+        <ul class="clue-list" id="cl-list"></ul>
+      </div>
+      <div class="ready-row">
+        <button class="btn primary big" id="b-next">Next</button>
+        <p class="wait" id="cl-wait"></p>
+      </div>
+    </section>
+  </main>
+
+  <div id="layer">
+    <div class="overlay" id="o-count" hidden><span id="count-n"></span><small id="count-tip"></small></div>
+    <div class="overlay dim" id="o-wait" hidden><div class="pill"><i class="spin"></i><span id="wait-msg"></span></div></div>
+    <div class="overlay dim" id="o-resume" hidden>
+      <div class="card glass">
+        <h2 class="h2">Welcome back</h2>
+        <p class="sub" id="resume-msg">Tap to pick up where you left off.</p>
+        <button class="btn primary big" id="b-resume">Tap to resume</button>
+      </div>
+    </div>
+    <div class="banner" id="o-net" hidden>Reconnecting…</div>
+    <div class="toast" id="toast" hidden></div>
+
+    <div class="sheet-wrap" id="o-hint" hidden>
+      <div class="note-card paper">
+        <span class="kicker" id="hint-kicker">Hint</span>
+        <ol id="hint-list"></ol>
+        <div class="row">
+          <button class="btn small ink" id="b-more-hint">Another hint</button>
+          <button class="btn small ghost-ink" id="b-close-hint">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-wrap" id="o-menu" hidden>
+      <div class="sheet glass">
+        <button class="row-btn" id="m-hint">Hint</button>
+        <button class="row-btn" id="m-sound">Sound: on</button>
+        <button class="row-btn" id="m-center">Re-center motion</button>
+        <button class="row-btn" id="m-how">How to play</button>
+        <button class="row-btn warn" id="m-over">Start over</button>
+        <button class="row-btn" id="m-leave">Leave room</button>
+        <button class="row-btn close" id="m-close">Close</button>
+      </div>
+    </div>
+
+    <div class="sheet-wrap" id="o-confirm" hidden>
+      <div class="card glass">
+        <h2 class="h2" id="cf-title"></h2>
+        <p class="sub" id="cf-msg"></p>
+        <div class="row">
+          <button class="btn" id="cf-no">Cancel</button>
+          <button class="btn primary" id="cf-yes">Yes</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-wrap" id="o-test" hidden>
+      <div class="sheet glass test">
+        <h3>Test mode</h3>
+        <p class="sub" id="t-info"></p>
+        <div class="grid5" id="t-rounds"></div>
+        <button class="row-btn" id="t-answers">Show answers: off</button>
+        <button class="row-btn" id="t-skip">Finish this round</button>
+        <button class="row-btn warn" id="t-reset">Reset room</button>
+        <button class="row-btn" id="t-forget">Forget this phone</button>
+        <pre id="t-sense"></pre>
+        <button class="row-btn close" id="t-close">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+<noscript>This game needs JavaScript.</noscript>
+<script type="module" src="js/main.js?v=1"></script>
+</body>
+</html>
