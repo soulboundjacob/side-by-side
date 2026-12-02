@@ -392,3 +392,10 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 @media (prefers-reduced-motion: reduce) {
   .fin-words, .ticket, .fin-sign { transition-duration: .01s; }
 }
+
+/* title landscape: paper hills along the bottom, behind the menu */
+#s-title > * { position: relative; z-index: 1; }
+#s-title > .title-bg {
+  position: absolute; z-index: 0; left: 50%; bottom: 0; transform: translateX(-50%);
+  width: max(100%, 520px); max-width: none; height: auto; pointer-events: none;
+}

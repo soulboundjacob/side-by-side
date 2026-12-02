@@ -3,9 +3,9 @@
 // edge (both phones time it from game.at, so it flows across the gap).
 // Then each phone shows its half of the closing words and its own ticket,
 // and the sign-off spans both.
-import { Round } from './base.js?v=2612021656';
-import { clamp, ease } from '../stage.js?v=2612021656';
-import { Particles } from '../juice.js?v=2612021656';
+import { Round } from './base.js?v=2612021717';
+import { clamp, ease } from '../stage.js?v=2612021717';
+import { Particles } from '../juice.js?v=2612021717';
 
 const N = 12;                              // bulbs across both phones
 const bulbX = i => 30 + i * 60;            // world x, 0..720
@@ -31,7 +31,7 @@ export class Finale extends Round {
 
   async load() {
     await Promise.all([
-      this.ctx.art.load([...BULBS, 'fin_bulb_off', 'fin_bg']),
+      this.ctx.art.load([...BULBS, 'fin_bulb_off', 'fin_bg_ivy', 'fin_bg_aj']),
       this.ctx.fx.load(['bulb1', 'bulb2', 'bulb3', 'bulb4', 'bulb5', 'bulb6', 'ticket', 'music_finale']),
     ]);
   }
@@ -114,7 +114,8 @@ export class Finale extends Round {
     const bg = g.createLinearGradient(0, v.y0, 0, v.y1);
     bg.addColorStop(0, '#0E3428'); bg.addColorStop(1, '#071C16');
     g.fillStyle = bg; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
-    if (art.has('fin_bg')) art.draw(g, 'fin_bg', 180, 320, { w: 360, h: 640 });
+    const bgk = 'fin_bg_' + this.role;
+    if (art.has(bgk)) art.draw(g, bgk, 180, 320, { w: 360, h: 640 });
 
     g.save(); g.translate(-this.ox, 0);
     const c = this.playing ? this.clock() : -1;

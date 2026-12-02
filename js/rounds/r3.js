@@ -9,11 +9,11 @@
 //
 // r3 state: got { l0..l8 }, cp (last lamp), owner, won
 // live/<owner> { x, y, vx, vy }    ev/<sender> { k: 'ball', x, y, vx, vy }
-import { Round } from './base.js?v=2612021656';
-import { Track, clamp } from '../stage.js?v=2612021656';
-import { RENDER_DELAY } from '../config.js?v=2612021656';
-import { PARK, half } from './park.js?v=2612021656';
-import { Particles } from '../juice.js?v=2612021656';
+import { Round } from './base.js?v=2612021717';
+import { Track, clamp } from '../stage.js?v=2612021717';
+import { RENDER_DELAY } from '../config.js?v=2612021717';
+import { PARK, half } from './park.js?v=2612021717';
+import { Particles } from '../juice.js?v=2612021717';
 
 const R = PARK.ball;
 const STEP = 1 / 120;
@@ -47,7 +47,7 @@ export class R3 extends Round {
 
   async load() {
     await Promise.all([
-      this.ctx.art.load(['r3_ivy', 'r3_aj', 'r3_ball', 'r3_gate', 'r3_lamp', 'r3_lamp_on', 'tile_*']),
+      this.ctx.art.load(['r3_ivy', 'r3_aj', 'r3_ball', 'r3_gate', 'r3_lamp', 'r3_lamp_on', 'tile_slot', 'tile_*']),
       this.ctx.fx.load(['roll_loop', 'knock1', 'knock2', 'knock3', 'knock4', 'splash', 'lamp', 'whoosh', 'hole', 'gate',
         'letter1', 'letter2', 'letter3', 'letter4', 'letter5', 'letter6', 'letter7', 'letter8', 'letter9']),
     ]);
@@ -348,7 +348,8 @@ export class R3 extends Round {
       const got = !!this.st.got['l' + i];
       const x = x0 + i * w + w / 2;
       const art = this.ctx.art;
-      if (!got || !art.has('tile_' + word[i])) {
+      if (!got && art.has('tile_slot')) art.draw(g, 'tile_slot', x, y + 1, { w: w - 2, h: w - 2 });
+      else if (!got || !art.has('tile_' + word[i])) {
         g.fillStyle = got ? '#F6EEDC' : 'rgba(238,246,248,0.12)';
         g.beginPath(); g.roundRect(x - w / 2 + 2, y - w / 2 + 2, w - 4, w - 4, 6); g.fill();
       }

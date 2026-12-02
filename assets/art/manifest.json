@@ -247,6 +247,16 @@
   "h": 176,
   "w": 96
  },
+ "fin_bg_aj": {
+  "f": "fin_bg_aj.webp",
+  "h": 640,
+  "w": 360
+ },
+ "fin_bg_ivy": {
+  "f": "fin_bg_ivy.webp",
+  "h": 640,
+  "w": 360
+ },
  "fin_bulb_blue": {
   "f": "fin_bulb_blue.webp",
   "h": 26,
@@ -1183,5 +1193,15 @@
   "sx": 336,
   "sy": 252,
   "w": 28
+ },
+ "tile_slot": {
+  "f": "tile_slot.webp",
+  "h": 28,
+  "w": 28
+ },
+ "title_bg": {
+  "f": "title_bg.webp",
+  "h": 300,
+  "w": 720
  }
 }
