@@ -85,7 +85,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .kicker { display: block; font: 700 12px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--ice-dim); }
 
 .hero { flex: 0 1 auto; display: flex; justify-content: center; min-height: 0; }
-.hero img { width: min(78vw, 340px); height: auto; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .35)); }
+.hero img { width: min(78vw, 340px); height: auto; border-radius: 22px; box-shadow: 0 0 0 5px #FBF7EE, 0 18px 34px rgba(0, 0, 0, .4); transform: rotate(-1.2deg); }
 
 .stack { display: flex; flex-direction: column; gap: 12px; }
 .row { display: flex; gap: 10px; justify-content: center; }
