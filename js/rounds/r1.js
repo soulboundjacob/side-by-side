@@ -9,9 +9,9 @@
 //   won   server time the last item went on                                      (AJ writes)
 // live/ivy { x, y, on }   the beam
 // live/aj  { x, y, i, d } AJ's finger, the item he carries (-1 for none), finger down
-import { Round } from './base.js?v=2612021540';
-import { Track, clamp, ease } from '../stage.js?v=2612021540';
-import { RENDER_DELAY } from '../config.js?v=2612021540';
+import { Round } from './base.js?v=2612021546';
+import { Track, clamp, ease } from '../stage.js?v=2612021546';
+import { RENDER_DELAY } from '../config.js?v=2612021546';
 
 // w, h: size as drawn; ay: where the peg sits in the sprite (0 = top)
 const ITEMS = [
@@ -27,7 +27,7 @@ const hookX = i => 45 + 54 * i;
 const FLOOR_Y = 606;
 const FIG = { ivy: { x: 112, y: 588 }, aj: { x: 252, y: 588 } };
 const BEAM_R = 66;
-const COLORS = { ivy: '#8CCFF2', aj: '#F08FAA' };
+const COLORS = { ivy: '#F08FAA', aj: '#8CCFF2' };
 
 export class R1 extends Round {
   constructor(ctx) {
@@ -361,7 +361,7 @@ export class R1 extends Round {
       this.hand = h;
       if (h && (h.d || h.i >= 0) && h.x > -50) {
         stage.board();
-        art.draw(g, 'glove', h.x, h.y + (h.i >= 0 ? 30 : 0), { w: 34, h: 34, alpha: 0.9, ph: 'rgba(240,143,170,0.75)' });
+        art.draw(g, 'glove', h.x, h.y + (h.i >= 0 ? 30 : 0), { w: 34, h: 34, alpha: 0.9, ph: 'rgba(140,207,242,0.75)' });
       }
     }
   }

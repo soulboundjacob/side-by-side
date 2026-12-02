@@ -3,8 +3,8 @@
 // edge (both phones time it from game.at, so it flows across the gap).
 // Then each phone shows its half of the closing words and its own ticket,
 // and the sign-off spans both.
-import { Round } from './base.js?v=2612021540';
-import { clamp, ease } from '../stage.js?v=2612021540';
+import { Round } from './base.js?v=2612021546';
+import { clamp, ease } from '../stage.js?v=2612021546';
 
 const N = 12;                              // bulbs across both phones
 const bulbX = i => 30 + i * 60;            // world x, 0..720
@@ -147,7 +147,7 @@ export class Finale extends Round {
     g.fillStyle = '#0E3428'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#FBF7EE';
     g.beginPath(); g.roundRect(90, 220, W - 180, H - 420, 40); g.fill();
-    g.fillStyle = me === 'ivy' ? '#3F8FD0' : '#C24F74';
+    g.fillStyle = me === 'ivy' ? '#C24F74' : '#3F8FD0';
     g.font = '700 34px Figtree, sans-serif'; g.textAlign = 'center';
     g.fillText((me === 'ivy' ? 'ADMIT TWO' : 'TABLE FOR TWO'), W / 2, 330);
     g.fillStyle = '#1D2B27';
