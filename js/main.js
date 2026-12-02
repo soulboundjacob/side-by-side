@@ -5,13 +5,13 @@
 //   -> 'clue' (clue card, both tap Next) -> next round's 'intro'.
 // Round 5 is the finale. Phase changes run in transactions, so when both
 // phones try at once exactly one change lands.
-import { TEXT } from './vault.js?v=2612021644';
-import { NAMES, OTHER, CODE_LETTERS, ROUNDS, FINALE } from './config.js?v=2612021644';
-import { sensors, mic, keepAwake } from './sensors.js?v=2612021644';
-import { fx } from './fx.js?v=2612021644';
-import { stage, layout, art } from './stage.js?v=2612021644';
-import { snow } from './snow.js?v=2612021644';
-import { makeRound } from './rounds/index.js?v=2612021644';
+import { TEXT } from './vault.js?v=2612021656';
+import { NAMES, OTHER, CODE_LETTERS, ROUNDS, FINALE } from './config.js?v=2612021656';
+import { sensors, mic, keepAwake } from './sensors.js?v=2612021656';
+import { fx } from './fx.js?v=2612021656';
+import { stage, layout, art } from './stage.js?v=2612021656';
+import { snow } from './snow.js?v=2612021656';
+import { makeRound } from './rounds/index.js?v=2612021656';
 
 const $ = id => document.getElementById(id);
 const DEV = new URLSearchParams(location.search).has('dev');
@@ -35,7 +35,7 @@ async function boot() {
   snow.init($('snow'));
   requestAnimationFrame(loop);
   try {
-    ({ net } = await import('./net.js?v=2612021644'));
+    ({ net } = await import('./net.js?v=2612021656'));
   } catch (e) {
     console.error(e);
     $('boot-msg').textContent = "Couldn't reach the game server. Check your connection, then reload.";
@@ -122,6 +122,7 @@ function render() {
   renderWait(g);
   if (S.lastPhase !== `${g.epoch}:${r}:${phase}`) {
     S.lastPhase = `${g.epoch}:${r}:${phase}`;
+    $('o-hint').hidden = true; $('o-menu').hidden = true;   // a new phase clears open sheets on both phones
     if (phase === 'clue') { fx.play('clue'); fx.buzz(30); }
     if (S.round && S.round.phase) S.round.phase(phase, g);
   }
@@ -575,7 +576,7 @@ function loop(t) {
 
 function countdown(g) {
   const o = $('o-count');
-  if (g.phase !== 'play' || !g.at) { o.hidden = true; S.countShown = -1; return; }
+  if (g.phase !== 'play' || !g.at || g.round === FINALE) { o.hidden = true; S.countShown = -1; return; }
   const left = g.at - net.now();
   if (left > 3200 || left < -700 || S.resume) { o.hidden = true; return; }
   const n = left > 0 ? Math.ceil(left / 1000) : 0;

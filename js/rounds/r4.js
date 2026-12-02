@@ -10,9 +10,9 @@
 //
 // r4 state: n plated, turn (who cooks), flares done, fire 1 while flaring,
 //           toss { id, s, t0, from }, res { id, hit, x }, miss, won
-import { Round } from './base.js?v=2612021644';
-import { clamp, ease } from '../stage.js?v=2612021644';
-import { Particles } from '../juice.js?v=2612021644';
+import { Round } from './base.js?v=2612021656';
+import { clamp, ease } from '../stage.js?v=2612021656';
+import { Particles } from '../juice.js?v=2612021656';
 
 const PAN_Y = 492, PAN_HALF = 48, FLIGHT = 1.3, APEX = 250;
 const G = 8 * APEX / (FLIGHT * FLIGHT), VY = G * FLIGHT / 2;
@@ -320,9 +320,9 @@ export class R4 extends Round {
     if (cookingHere) {
       const k = clamp(this.cook / COOK_S, 0, 1);
       const hopY = this.hop > 0 ? -Math.sin((0.5 - this.hop) / 0.5 * Math.PI) * 40 : 0;
-      art.draw(g, k < 1 ? 'r4_crepe_raw' : 'r4_crepe', px, PAN_Y - 14 + hopY, { w: 78, h: 14, alpha: 0.5 + k * 0.5, ph: k < 1 ? '#f1dca8' : '#e2a85c' });
+      art.draw(g, k < 1 ? 'r4_crepe_raw' : 'r4_crepe', px, PAN_Y - 15 + hopY, { w: 90, h: 16, alpha: 0.5 + k * 0.5, ph: k < 1 ? '#f1dca8' : '#e2a85c' });
     }
-    art.draw(g, 'r4_pan', px, panY, { w: 120, h: 34, ax: 0.42, ph: '#2d2d33' });
+    art.draw(g, 'r4_pan', px, panY, { w: 138, h: 39, ax: 0.42, ph: '#2d2d33' });
     if (this.st.fire && cookingHere) {
       const fl = 1 + Math.sin(performance.now() / 70) * 0.08;
       art.draw(g, 'r4_fire', px, PAN_Y - 30, { w: 90 * fl, h: 80 * fl, ay: 0.9, ph: 'rgba(255,140,40,0.7)' });
@@ -346,7 +346,7 @@ export class R4 extends Round {
         }
         g.fillStyle = 'rgba(0,0,0,0.18)';
         g.beginPath(); g.ellipse(p.x, PAN_Y + 40, 30 * (0.5 + p.y / PAN_Y * 0.5), 5, 0, 0, 7); g.fill();
-        art.draw(g, 'r4_crepe', p.x, p.y, { w: 78, h: 16, rot: p.rot, ph: '#e2a85c' });
+        art.draw(g, 'r4_crepe', p.x, p.y, { w: 90, h: 18, rot: p.rot, ph: '#e2a85c' });
       }
     }
     this.fxp.update(dt);

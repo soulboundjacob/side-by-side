@@ -13,10 +13,10 @@
 //   won  server time the last letter showed
 // live/aj  { x, y, h, v }  machine (h is unwrapped heading, radians)
 // live/ivy { g, b }        pedals
-import { Round } from './base.js?v=2612021644';
-import { Track, clamp } from '../stage.js?v=2612021644';
-import { RENDER_DELAY } from '../config.js?v=2612021644';
-import { Particles } from '../juice.js?v=2612021644';
+import { Round } from './base.js?v=2612021656';
+import { Track, clamp } from '../stage.js?v=2612021656';
+import { RENDER_DELAY } from '../config.js?v=2612021656';
+import { Particles } from '../juice.js?v=2612021656';
 
 const FIELD = { x0: 22, y0: 64, x1: 338, y1: 616, r: 78 };
 const CELL = 8, GW = 45, GH = 80;
@@ -304,8 +304,17 @@ export class R2 extends Round {
       if (only != null && only !== i) continue;
       const [x, y] = LETTER_AT[i];
       if (art.has('frost_' + w[i])) {
-        g.save(); g.globalAlpha = a;
-        art.draw(g, 'frost_' + w[i], x, y, { w: 84, h: 84 });
+        g.save();
+        if (a < 0.3 && !this.ctx.answers) {
+          // under the scuffed ice: a soft smudge you can find, not a letter you can read
+          g.globalAlpha = a * 0.45;
+          for (const [dx, dy] of [[-6, -4], [6, -3], [-4, 6], [5, 5], [0, 0], [-7, 1], [7, 0]]) {
+            art.draw(g, 'frost_' + w[i], x + dx, y + dy, { w: 92, h: 92 });
+          }
+        } else {
+          g.globalAlpha = a;
+          art.draw(g, 'frost_' + w[i], x, y, { w: 84, h: 84 });
+        }
         g.restore();
         continue;
       }
