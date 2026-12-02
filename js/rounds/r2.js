@@ -13,9 +13,10 @@
 //   won  server time the last letter showed
 // live/aj  { x, y, h, v }  machine (h is unwrapped heading, radians)
 // live/ivy { g, b }        pedals
-import { Round } from './base.js?v=2612021604';
-import { Track, clamp } from '../stage.js?v=2612021604';
-import { RENDER_DELAY } from '../config.js?v=2612021604';
+import { Round } from './base.js?v=2612021644';
+import { Track, clamp } from '../stage.js?v=2612021644';
+import { RENDER_DELAY } from '../config.js?v=2612021644';
+import { Particles } from '../juice.js?v=2612021644';
 
 const FIELD = { x0: 22, y0: 64, x1: 338, y1: 616, r: 78 };
 const CELL = 8, GW = 45, GH = 80;
@@ -40,6 +41,8 @@ export class R2 extends Round {
     this.tmp = document.createElement('canvas'); this.tmp.width = 360; this.tmp.height = 640;
     this.cleanReady = false;
     this.pops = [];
+    this.fxp = new Particles();
+    this.shaveAcc = 0;
     this.lastPen = 0;
     this.saveT = 0;
     this.bumpT = 0;
@@ -74,17 +77,32 @@ export class R2 extends Round {
       if (this.st.done['l' + i] && !(prev.done && prev.done['l' + i])) {
         this.ctx.fx.play('thaw', { rate: 0.9 + i * 0.06 }); this.ctx.fx.buzz(20);
         this.glow = { i, t: 0 };
+        this.letterFx(i);
       }
     }
     if (this.st.pen > this.lastPen) {
       if (this.role === 'ivy') {
         this.ctx.fx.pick('thunk', 3); this.ctx.fx.buzz(40);
         const s = this.track.last();
-        if (s) this.pops.push({ x: s.x, y: s.y - 30, t: 0 });
+        if (s) { this.pops.push({ x: s.x, y: s.y - 30, t: 0 }); this.bumpFx(s.x, s.y); }
       }
       this.lastPen = this.st.pen;
     }
-    if (v.won && !prev.won) { this.wonLocal = performance.now(); }
+    if (v.won && !prev.won) {
+      this.wonLocal = performance.now();
+      for (const x of [90, 270]) this.fxp.emit({ x, y: 420, n: 22, kind: 'paper', w: 30, h: 10, angle: -Math.PI / 2, cone: 1.5 });
+      this.fxp.emit({ x: 180, y: 70, n: 14, kind: 'paper', w: 150, h: 8, drift: true });
+    }
+  }
+
+  letterFx(i) {
+    const [x, y] = LETTER_AT[i];
+    this.fxp.emit({ x, y, n: 12, kind: 'spark', w: LW / 2 - 8, h: LH / 2 - 14 });
+  }
+
+  bumpFx(x, y) {
+    this.fxp.emit({ x, y, n: 9, kind: 'snow', w: 8, h: 8, size: 1.3 });
+    this.fxp.shake(4);
   }
 
   onLive(v) {
@@ -223,6 +241,7 @@ export class R2 extends Round {
         const time = Math.round((this.t + this.st.pen * PEN_S) * 1000);
         setTimeout(() => this.ctx.complete({ time }), 2800);
       }
+      for (let i = 0; i < 6; i++) if (done['l' + i] && !this.st.done['l' + i]) this.letterFx(i);
       this.st.done = done;
       this.ctx.net.patch('r2', patch);
     }
@@ -244,6 +263,7 @@ export class R2 extends Round {
         this.bumpT = this.t;
         this.ctx.fx.pick('thunk', 3, { vol: clamp(vn / 120, 0.4, 1) }); this.ctx.fx.buzz(45);
         this.pops.push({ x: m.x, y: m.y - 30, t: 0 });
+        this.bumpFx(m.x, m.y);
         this.ctx.net.tx('r2/pen', cur => (cur || 0) + 1);
       }
     }
@@ -305,6 +325,8 @@ export class R2 extends Round {
     const v = stage.view();
     g.fillStyle = '#183c31'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
     if (!this.cleanReady) this.buildClean();
+    this.fxp.update(dt);
+    this.fxp.begin(g);
 
     // scuffed ice
     if (art.has('r2_base')) art.draw(g, 'r2_base', 180, 320, { w: 360, h: 640 });
@@ -345,6 +367,18 @@ export class R2 extends Round {
         this.clearAt(m.x - Math.sin(m.h) * 17, m.y + Math.cos(m.h) * 17, BLADE_R);
       }
       art.draw(g, 'r2_machine', m.x, m.y, { w: 46, h: 68, rot: m.h, ph: '#e9eef0' });
+      // ice shavings thrown back from the blade
+      if (m.v > 20 && !this.st.won && (this.running || this.role === 'ivy')) {
+        this.shaveAcc += dt * clamp(m.v / MAX_V, 0, 1) * 34;
+        const sx = Math.sin(m.h), sy = Math.cos(m.h);
+        while (this.shaveAcc >= 1) {
+          this.shaveAcc -= 1;
+          this.fxp.emit({ x: m.x - sx * 30, y: m.y + sy * 30, n: 1, kind: 'snow', w: 12, h: 12, bx: -sx * 24, by: sy * 24, size: 0.9 });
+        }
+      } else this.shaveAcc = 0;
+    }
+    this.fxp.draw(g);
+    if (m) {
       if (this.engine) {
         const sp = clamp(m.v / MAX_V, 0, 1);
         const thr = this.role === 'ivy' ? this.pedals.g : this.pedals.g;

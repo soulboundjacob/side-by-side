@@ -10,8 +10,9 @@
 //
 // r4 state: n plated, turn (who cooks), flares done, fire 1 while flaring,
 //           toss { id, s, t0, from }, res { id, hit, x }, miss, won
-import { Round } from './base.js?v=2612021604';
-import { clamp, ease } from '../stage.js?v=2612021604';
+import { Round } from './base.js?v=2612021644';
+import { clamp, ease } from '../stage.js?v=2612021644';
+import { Particles } from '../juice.js?v=2612021644';
 
 const PAN_Y = 492, PAN_HALF = 48, FLIGHT = 1.3, APEX = 250;
 const G = 8 * APEX / (FLIGHT * FLIGHT), VY = G * FLIGHT / 2;
@@ -34,6 +35,11 @@ export class R4 extends Round {
     this.touchPan = null;
     this.plateAnim = {};
     this.hop = 0;
+    this.fxp = new Particles();
+    this.steamAcc = 0;
+    this.sparkAcc = 0;
+    this.wasFire = false;
+    this.dipT = 9;                 // seconds since a crêpe landed in this phone's pan
     this.listen(ctx.net.watch('r4', v => this.onState(v || {})));
     this.listen(ctx.sensors.on('flick', s => this.flick(s)));
     this.pointer({
@@ -102,13 +108,18 @@ export class R4 extends Round {
       if (this.flight && this.flight.id === r.id) this.flight.res = r;
       if (r.hit) {
         this.plateAnim[this.st.n - 1] = performance.now();
+        if (this.flight && this.flight.id === r.id && this.flight.from !== this.role) this.dipT = 0;
         this.ctx.fx.play('plate', { at: 0.25 }); this.ctx.fx.play('letter' + Math.max(1, this.st.n), { at: 0.45 });
       }
     }
     if (this.st.fire && !prev.fire) { this.ctx.fx.play('flare'); this.ctx.fx.buzz(50); this.startFire(); }
     if (!this.st.fire && prev.fire) { this.ctx.fx.play('puff'); this.stopFire(); }
     if (this.st.turn !== prev.turn || this.st.n !== prev.n || (this.st.res && (!prev.res || prev.res.id !== this.st.res.id))) this.cook = 0;
-    if (v.won && !prev.won) this.wonLocal = performance.now();
+    if (v.won && !prev.won) {
+      this.wonLocal = performance.now();
+      for (const x of SLOTS) this.fxp.emit({ x: this.ox + x, y: SHELF_Y - 20, n: 12, kind: 'paper', w: 16, h: 6, angle: -Math.PI / 2, cone: 1.8 });
+      this.fxp.emit({ x: this.ox + 180, y: 40, n: 14, kind: 'paper', w: 160, h: 8, drift: true });
+    }
   }
 
   // World-space arc for a toss.
@@ -289,12 +300,29 @@ export class R4 extends Round {
     // pans: draw this phone's pan, plus the crêpe in it while cooking
     const px = this.ox + this.pan;
     const cookingHere = this.cooking() && !this.inFlight();
+    this.dipT += dt;
+    const dip = this.dipT < 0.6 ? 5.5 * Math.exp(-this.dipT * 7) * Math.sin(this.dipT * 24) : 0;
+    const panY = PAN_Y + dip;
+    // steam over the pan while it cooks; sparks and a puff around a flare-up
+    const fireHere = cookingHere && !!this.st.fire;
+    if (cookingHere && !fireHere && this.cook > 0.2) {
+      this.steamAcc += dt * 6;
+      while (this.steamAcc >= 1) { this.steamAcc -= 1; this.fxp.emit({ x: px, y: PAN_Y - 20, n: 1, kind: 'steam', w: 22, h: 3 }); }
+    }
+    if (fireHere) {
+      if (!this.wasFire) this.fxp.emit({ x: px, y: PAN_Y - 44, n: 16, kind: 'spark', w: 22, h: 14 });
+      this.sparkAcc += dt * 12;
+      while (this.sparkAcc >= 1) { this.sparkAcc -= 1; this.fxp.emit({ x: px, y: PAN_Y - 52, n: 1, kind: 'spark', w: 20, h: 12, angle: -Math.PI / 2, cone: 1.4, size: 0.8 }); }
+    } else if (this.wasFire && cookingHere && !this.st.fire) {
+      this.fxp.emit({ x: px, y: PAN_Y - 40, n: 10, kind: 'snow', w: 22, h: 8, angle: -Math.PI / 2, cone: 1.8, size: 1.3 });
+    }
+    this.wasFire = fireHere;
     if (cookingHere) {
       const k = clamp(this.cook / COOK_S, 0, 1);
       const hopY = this.hop > 0 ? -Math.sin((0.5 - this.hop) / 0.5 * Math.PI) * 40 : 0;
       art.draw(g, k < 1 ? 'r4_crepe_raw' : 'r4_crepe', px, PAN_Y - 14 + hopY, { w: 78, h: 14, alpha: 0.5 + k * 0.5, ph: k < 1 ? '#f1dca8' : '#e2a85c' });
     }
-    art.draw(g, 'r4_pan', px, PAN_Y, { w: 120, h: 34, ax: 0.42, ph: '#2d2d33' });
+    art.draw(g, 'r4_pan', px, panY, { w: 120, h: 34, ax: 0.42, ph: '#2d2d33' });
     if (this.st.fire && cookingHere) {
       const fl = 1 + Math.sin(performance.now() / 70) * 0.08;
       art.draw(g, 'r4_fire', px, PAN_Y - 30, { w: 90 * fl, h: 80 * fl, ay: 0.9, ph: 'rgba(255,140,40,0.7)' });
@@ -321,6 +349,8 @@ export class R4 extends Round {
         art.draw(g, 'r4_crepe', p.x, p.y, { w: 78, h: 16, rot: p.rot, ph: '#e2a85c' });
       }
     }
+    this.fxp.update(dt);
+    this.fxp.draw(g);
     g.restore();
 
     if (this.st.won) {

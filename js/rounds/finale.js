@@ -3,8 +3,9 @@
 // edge (both phones time it from game.at, so it flows across the gap).
 // Then each phone shows its half of the closing words and its own ticket,
 // and the sign-off spans both.
-import { Round } from './base.js?v=2612021604';
-import { clamp, ease } from '../stage.js?v=2612021604';
+import { Round } from './base.js?v=2612021644';
+import { clamp, ease } from '../stage.js?v=2612021644';
+import { Particles } from '../juice.js?v=2612021644';
 
 const N = 12;                              // bulbs across both phones
 const bulbX = i => 30 + i * 60;            // world x, 0..720
@@ -21,6 +22,10 @@ export class Finale extends Round {
     super(ctx);
     this.ox = this.role === 'ivy' ? 0 : 360;
     this.lit = -1;
+    this.flakes = new Particles(120);
+    this.confetti = new Particles(90);
+    this.flakeAcc = 0;
+    this.confAcc = 0;
     this.el = null;
   }
 
@@ -99,7 +104,7 @@ export class Finale extends Round {
     }
   }
 
-  draw() {
+  draw(dt = 0.016) {
     const { stage, art } = this.ctx;
     const g = stage.g;
     stage.fit(0, 0);
@@ -113,6 +118,17 @@ export class Finale extends Round {
 
     g.save(); g.translate(-this.ox, 0);
     const c = this.playing ? this.clock() : -1;
+    // soft snow behind the lights, then paper drifting down once the words are in
+    if (c >= 0) {
+      this.flakeAcc += dt * 4;
+      while (this.flakeAcc >= 1) { this.flakeAcc -= 1; this.flakes.emit({ x: this.ox + 180, y: 250, n: 1, kind: 'snow', flake: true, w: 190, h: 260 }); }
+    }
+    if (c >= T_WORDS) {
+      this.confAcc += dt * 3.2;
+      while (this.confAcc >= 1) { this.confAcc -= 1; this.confetti.emit({ x: this.ox + 180, y: -8, n: 1, kind: 'paper', drift: true, w: 190, h: 4, size: 0.85 }); }
+    }
+    this.flakes.update(dt); this.confetti.update(dt);
+    this.flakes.draw(g);
     // wire
     g.strokeStyle = '#1b2a24'; g.lineWidth = 3;
     g.beginPath();
@@ -135,6 +151,7 @@ export class Finale extends Round {
       g.fillStyle = '#2b3a33'; g.fillRect(x - 4, y - 8, 8, 8);
       art.draw(g, on ? BULBS[i % BULBS.length] : 'fin_bulb_off', x, y + 8, { w: 20, h: 29, ph: on ? col : '#3d4c46' });
     }
+    this.confetti.draw(g);
     g.restore();
   }
 

@@ -5,13 +5,13 @@
 //   -> 'clue' (clue card, both tap Next) -> next round's 'intro'.
 // Round 5 is the finale. Phase changes run in transactions, so when both
 // phones try at once exactly one change lands.
-import { TEXT } from './vault.js?v=2612021604';
-import { NAMES, OTHER, CODE_LETTERS, ROUNDS, FINALE } from './config.js?v=2612021604';
-import { sensors, mic, keepAwake } from './sensors.js?v=2612021604';
-import { fx } from './fx.js?v=2612021604';
-import { stage, layout, art } from './stage.js?v=2612021604';
-import { snow } from './snow.js?v=2612021604';
-import { makeRound } from './rounds/index.js?v=2612021604';
+import { TEXT } from './vault.js?v=2612021644';
+import { NAMES, OTHER, CODE_LETTERS, ROUNDS, FINALE } from './config.js?v=2612021644';
+import { sensors, mic, keepAwake } from './sensors.js?v=2612021644';
+import { fx } from './fx.js?v=2612021644';
+import { stage, layout, art } from './stage.js?v=2612021644';
+import { snow } from './snow.js?v=2612021644';
+import { makeRound } from './rounds/index.js?v=2612021644';
 
 const $ = id => document.getElementById(id);
 const DEV = new URLSearchParams(location.search).has('dev');
@@ -35,7 +35,7 @@ async function boot() {
   snow.init($('snow'));
   requestAnimationFrame(loop);
   try {
-    ({ net } = await import('./net.js?v=2612021604'));
+    ({ net } = await import('./net.js?v=2612021644'));
   } catch (e) {
     console.error(e);
     $('boot-msg').textContent = "Couldn't reach the game server. Check your connection, then reload.";
@@ -81,8 +81,17 @@ function go(screen) {
   render();
 }
 
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
+// Cross-fade: the outgoing screen lingers (faded, inert) while the new one rises in.
 function showScreen(id) {
-  for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== 's-' + id;
+  const next = document.getElementById('s-' + id);
+  for (const s of document.querySelectorAll('.screen')) {
+    if (s === next) { clearTimeout(s._t); s.classList.remove('leaving'); s.hidden = false; continue; }
+    if (s.classList.contains('leaving')) continue;
+    if (s.hidden || REDUCED.matches) { s.hidden = true; continue; }
+    s.classList.add('leaving');
+    s._t = setTimeout(() => { s.hidden = true; s.classList.remove('leaving'); }, 190);
+  }
 }
 
 function render() {
@@ -276,11 +285,24 @@ async function enableMotion(quiet) {
 // ------------------------------------------------------------------ intro / clue
 function roundText(r) { return r <= ROUNDS ? TEXT.rounds[r] : TEXT.finale; }
 
+// Strip of each round's art for the intro card: [file, vertical focus].
+const CARD_PIC = {
+  1: ['r1_room', '8%'], 2: ['r2_base', '53%'], 3: ['r3_ivy', '52%'], 4: ['r4_kitchen', '90%'],
+};
+
 function renderIntro(g) {
   const r = g.round, t = roundText(r), me = net.role;
   $('in-kicker').textContent = r <= ROUNDS ? `Round ${r} of ${ROUNDS}` : 'Last one';
   $('in-name').textContent = r <= ROUNDS ? t.name : 'Together';
   $('in-setup').textContent = t.setup;
+  const pic = CARD_PIC[r];
+  $('in-pic').hidden = !pic;
+  $('in-lights').hidden = !!pic;
+  if (pic) {
+    const img = $('in-pic-img'), src = `assets/art/${pic[0]}.webp`;
+    if (img.getAttribute('src') !== src) img.src = src;
+    img.style.objectPosition = `50% ${pic[1]}`;
+  }
   const you = $('in-you');
   you.className = 'you ' + me;
   if (r <= ROUNDS) {
@@ -296,7 +318,30 @@ function renderIntro(g) {
 function renderClue(g) {
   const r = g.round, t = TEXT.rounds[r];
   $('cl-kicker').textContent = `Clue ${r} of ${ROUNDS}`;
-  $('cl-words').textContent = t.clue;
+  // Rebuild the words only for a new clue, so a state update never replays the reveal.
+  const key = `${g.epoch}:${r}`;
+  if (S.clueKey !== key) {
+    S.clueKey = key;
+    const words = $('cl-words');
+    words.textContent = '';
+    words.setAttribute('aria-label', t.clue);
+    const letters = [...t.clue.replace(/\s+/g, ' ')].filter(c => c !== ' ').length;
+    const step = Math.min(34, 420 / Math.max(1, letters));
+    let i = 0;
+    for (const word of t.clue.split(/\s+/)) {
+      const w = document.createElement('span');
+      w.className = 'w'; w.setAttribute('aria-hidden', 'true');
+      for (const ch of word) {
+        const l = document.createElement('span');
+        l.className = 'l'; l.textContent = ch;
+        l.style.animationDelay = `${(0.16 + i++ * step / 1000).toFixed(3)}s`;
+        w.append(l);
+      }
+      words.append(w, ' ');
+    }
+    // The sheen and the fade-ins wait for the last letter to land.
+    $('clue-card').style.setProperty('--after', `${(0.16 + letters * step / 1000 + 0.2).toFixed(3)}s`);
+  }
   $('cl-sub').textContent = t.clue_sub || '';
   const prev = [];
   for (let i = 1; i < r; i++) prev.push(TEXT.rounds[i].clue + (TEXT.rounds[i].clue_sub ? ', ' + TEXT.rounds[i].clue_sub : ''));
@@ -311,6 +356,7 @@ function readyRow(g, btn, wait, label) {
   btn.textContent = mine ? 'Ready ✓' : label;
   btn.classList.toggle('done', mine);
   btn.classList.toggle('primary', !mine);
+  btn.classList.toggle('waiting', mine && !theirs);
   if (!p) wait.textContent = `Waiting for ${NAMES[other]} to join with code ${net.code}.`;
   else if (!p.online) wait.textContent = `${NAMES[other]}'s phone is away. It can rejoin with code ${net.code}.`;
   else wait.textContent = theirs ? `${NAMES[other]} is ready.` : mine ? `Waiting for ${NAMES[other]}…` : '';

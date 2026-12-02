@@ -9,10 +9,11 @@
 //
 // r3 state: got { l0..l8 }, cp (last lamp), owner, won
 // live/<owner> { x, y, vx, vy }    ev/<sender> { k: 'ball', x, y, vx, vy }
-import { Round } from './base.js?v=2612021604';
-import { Track, clamp } from '../stage.js?v=2612021604';
-import { RENDER_DELAY } from '../config.js?v=2612021604';
-import { PARK, half } from './park.js?v=2612021604';
+import { Round } from './base.js?v=2612021644';
+import { Track, clamp } from '../stage.js?v=2612021644';
+import { RENDER_DELAY } from '../config.js?v=2612021644';
+import { PARK, half } from './park.js?v=2612021644';
+import { Particles } from '../juice.js?v=2612021644';
 
 const R = PARK.ball;
 const STEP = 1 / 120;
@@ -30,6 +31,8 @@ export class R3 extends Round {
     this.sink = 0;
     this.touchTilt = null;
     this.knockT = 0;
+    this.fxp = new Particles();
+    this.puffAcc = 0;
     this.ox = this.role === 'ivy' ? 0 : 360;   // this phone's slice of the world
     this.solids = [...PARK.walls, ...PARK.blocks.map(b => [b.x0, b.y0, b.x1, b.y1]), ...PARK.pocket];
     this.listen(ctx.net.watch('r3', v => this.onState(v || {})));
@@ -66,10 +69,12 @@ export class R3 extends Round {
       if (this.st.got['l' + i] && !prev.got['l' + i]) {
         this.ctx.fx.play('letter' + Math.min(9, Object.keys(this.st.got).length)); this.ctx.fx.buzz(18);
         this.pop = { i, t: 0 };
+        this.letterFx(i);
       }
     }
+    if (this.seeded) for (let i = prev.cp + 1; i <= this.st.cp; i++) this.lampFx(i);
     this.checkGate();
-    if (v.won && !prev.won) { this.wonLocal = performance.now(); this.ctx.fx.play('hole'); this.ctx.fx.buzz(50); }
+    if (v.won && !prev.won) { this.wonLocal = performance.now(); this.ctx.fx.play('hole'); this.ctx.fx.buzz(50); this.winFx(); }
     // First load (or after a reload): the ball waits at the last lamp on its owner's half.
     if (!this.seeded) {
       this.seeded = true;
@@ -78,6 +83,22 @@ export class R3 extends Round {
       this.mine = half(lamp.x) === this.role;
       if (this.mine && this.st.owner !== this.role) this.ctx.net.write('r3/owner', this.role);
     }
+  }
+
+  letterFx(i) {
+    const l = PARK.letters[i];
+    if (l && half(l.x) === this.role) this.fxp.emit({ x: l.x, y: l.y, n: 12, kind: 'spark', w: 6, h: 6 });
+  }
+
+  lampFx(i) {
+    const l = PARK.lamps[i];
+    if (l && half(l.x) === this.role) this.fxp.emit({ x: l.x, y: l.y, n: 1, kind: 'ring', w: 0, h: 0, size: 8, grow: 46, life: 0.8, color: '#F4C76B' });
+  }
+
+  winFx() {
+    const h = PARK.hole;
+    if (half(h.x) === this.role) this.fxp.emit({ x: h.x, y: h.y - 6, n: 36, kind: 'paper', w: 10, h: 4, angle: -Math.PI / 2, cone: 2.2 });
+    this.fxp.emit({ x: this.ox + 180, y: 60, n: 18, kind: 'paper', w: 160, h: 8, drift: true });
   }
 
   onLive(v) {
@@ -154,6 +175,7 @@ export class R3 extends Round {
     PARK.lamps.forEach((l, i) => {
       if (i > this.st.cp && Math.hypot(b.x - l.x, b.y - l.y) < 30) {
         this.st.cp = i; this.ctx.net.write('r3/cp', i); this.ctx.fx.play('lamp'); this.ctx.fx.buzz(12);
+        this.lampFx(i);
       }
     });
     PARK.letters.forEach((l, i) => {
@@ -162,6 +184,7 @@ export class R3 extends Round {
         this.ctx.net.write('r3/got/l' + i, true);
         this.ctx.fx.play('letter' + Math.min(9, Object.keys(this.st.got).length)); this.ctx.fx.buzz(18);
         this.pop = { i, t: 0 };
+        this.letterFx(i);
         this.checkGate();
       }
     });
@@ -204,6 +227,7 @@ export class R3 extends Round {
   splash(p) {
     this.ctx.fx.play('splash'); this.ctx.fx.buzz(40);
     this.splashFx = { x: this.ball.x, y: this.ball.y, t: 0 };
+    this.fxp.emit({ x: this.ball.x, y: this.ball.y, n: 16, kind: 'drop', w: 4, h: 3, angle: -Math.PI / 2, cone: 1.9 });
     this.ball.vx = this.ball.vy = 0;
     this.respawn = 0.9;
   }
@@ -273,6 +297,16 @@ export class R3 extends Round {
       g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(b.x + 2, b.y + 3, R * sc, R * 0.8 * sc, 0, 0, 7); g.fill();
       art.draw(g, 'r3_ball', b.x, b.y, { w: R * 2 * sc, h: R * 2 * sc, rot: (b.spin || 0), ph: '#f4f8fa' });
     }
+    if (b && sc1(this, b)) {
+      const sp = Math.hypot(b.vx || 0, b.vy || 0);
+      this.puffAcc += dt * (sp - 190) / 330 * 22;
+      while (this.puffAcc >= 1) {
+        this.puffAcc -= 1;
+        this.fxp.emit({ x: b.x - b.vx / sp * R, y: b.y - b.vy / sp * R + 3, n: 1, kind: 'snow', w: 3, h: 3, bx: -b.vx * 0.08, by: -b.vy * 0.08, size: 0.8 });
+      }
+    } else this.puffAcc = 0;
+    this.fxp.update(dt);
+    this.fxp.draw(g);
     if (this.splashFx) {
       this.splashFx.t += dt;
       const k = this.splashFx.t / 0.6;
@@ -362,3 +396,6 @@ export class R3 extends Round {
     g.fillStyle = '#1b1b1b'; g.beginPath(); g.arc(PARK.hole.x, PARK.hole.y, PARK.hole.r, 0, 7); g.fill();
   }
 }
+
+// A rolling ball fast enough to kick up snow (and not sinking into the hole).
+const sc1 = (r, b) => !r.sink && Math.hypot(b.vx || 0, b.vy || 0) > 190;

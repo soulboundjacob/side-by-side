@@ -9,9 +9,10 @@
 //   won   server time the last item went on                                      (AJ writes)
 // live/ivy { x, y, on }   the beam
 // live/aj  { x, y, i, d } AJ's finger, the item he carries (-1 for none), finger down
-import { Round } from './base.js?v=2612021604';
-import { Track, clamp, ease } from '../stage.js?v=2612021604';
-import { RENDER_DELAY } from '../config.js?v=2612021604';
+import { Round } from './base.js?v=2612021644';
+import { Track, clamp, ease } from '../stage.js?v=2612021644';
+import { RENDER_DELAY } from '../config.js?v=2612021644';
+import { Particles, Punch, punchAbout } from '../juice.js?v=2612021644';
 
 // w, h: size as drawn; ay: where the peg sits in the sprite (0 = top)
 const ITEMS = [
@@ -44,6 +45,9 @@ export class R1 extends Round {
     this.lastPower = 1;
     this.dieAt = 0;
     this.dark = document.createElement('canvas');
+    this.fxp = new Particles();
+    this.punch = { ivy: new Punch(), aj: new Punch() };
+    this.confettiAt = 0;
     this.ambience = null;
     this.touchBeam = null;
     this.tooDarkT = 0;
@@ -77,7 +81,7 @@ export class R1 extends Round {
       const a = (prev.items && prev.items['i' + i]) || 'h', b = this.item(i);
       if (a === b) continue;
       if (this.role === 'ivy') {
-        if (b === 'ivy' || b === 'aj') { this.ctx.fx.play('wear'); this.ctx.fx.buzz(15); }
+        if (b === 'ivy' || b === 'aj') { this.ctx.fx.play('wear'); this.ctx.fx.buzz(15); this.gearOn(b); }
         else if (b[0] === 'f') {
           const from = this.hand && this.hand.i === i ? this.hand : this.posOf(i, a);
           this.falls.push({ i, x: +b.slice(1), y0: from.y, t: 0 });
@@ -92,6 +96,7 @@ export class R1 extends Round {
     }
     if (v.won && !prev.won) {
       this.wonLocal = performance.now();
+      this.confettiAt = performance.now() + 700;
       this.ctx.fx.play('power_on'); this.ctx.fx.buzz(40);
     }
   }
@@ -134,6 +139,13 @@ export class R1 extends Round {
     const crank = row.querySelector('#r1-crank');
     crank.onpointerdown = e => { e.preventDefault(); crank.classList.add('on'); this.crank(0.12); };
     crank.onpointerup = crank.onpointercancel = () => crank.classList.remove('on');
+  }
+
+  // Sparks and a little scale punch on the figure that just got dressed.
+  gearOn(who) {
+    const f = FIG[who];
+    this.fxp.emit({ x: f.x, y: f.y - 90, n: 14, kind: 'spark', w: 18, h: 30 });
+    this.punch[who].hit(0.12);
   }
 
   // ---------------------------------------------------------------- Ivy: flashlight
@@ -253,6 +265,7 @@ export class R1 extends Round {
         if (who === t.who) {
           this.ctx.net.write(`r1/items/i${c.i}`, who);
           this.ctx.fx.play('wear'); this.ctx.fx.buzz(25);
+          this.gearOn(who);
           this.checkWin(c.i, who);
         } else {
           this.ctx.fx.play('nope'); this.ctx.fx.buzz(30);
@@ -336,24 +349,37 @@ export class R1 extends Round {
         const k = Math.min(1, fall.t / 0.42);
         const y = fall.y0 + (FLOOR_Y - 12 - fall.y0) * ease.out(k) ** 0.6;
         this.drawItem(g, i, +w.slice(1), y, { rot: k * (i % 2 ? 1.2 : -1.2) });
-        if (k >= 1) this.falls.splice(this.falls.indexOf(fall), 1);
+        if (k >= 1) {
+          this.fxp.emit({ x: +w.slice(1), y: FLOOR_Y - 4, n: 7, kind: 'snow', w: 14, h: 2, angle: -Math.PI / 2, cone: 2.4, speed: 0.9 });
+          this.falls.splice(this.falls.indexOf(fall), 1);
+        }
       } else this.drawItem(g, i, +w.slice(1), FLOOR_Y - 12, { rot: i % 2 ? 1.2 : -1.2 });
     }
     // figures with worn gear
     for (const who of ['ivy', 'aj']) {
       const f = FIG[who];
-      art.draw(g, 'r1_fig_' + who, f.x, f.y, { w: 96, h: 176, ax: 0.5, ay: 1, ph: COLORS[who] });
-      // worn gear: each piece is drawn in the doll's own frame, so it lands in place
-      for (const part of ['scarf', 'mitts', 'hat']) {
-        const i = ITEMS.findIndex(t => t.k === `${part}_${who}`);
-        if (this.item(i) === who) art.draw(g, `r1_${part}_${who}_on`, f.x, f.y, { w: 96, h: 176, ax: 0.5, ay: 1, ph: 'rgba(0,0,0,0)' });
-      }
+      this.punch[who].update(dt);
+      punchAbout(g, this.punch[who], f.x, f.y, () => {
+        art.draw(g, 'r1_fig_' + who, f.x, f.y, { w: 96, h: 176, ax: 0.5, ay: 1, ph: COLORS[who] });
+        // worn gear: each piece is drawn in the doll's own frame, so it lands in place
+        for (const part of ['scarf', 'mitts', 'hat']) {
+          const i = ITEMS.findIndex(t => t.k === `${part}_${who}`);
+          if (this.item(i) === who) art.draw(g, `r1_${part}_${who}_on`, f.x, f.y, { w: 96, h: 176, ax: 0.5, ay: 1, ph: 'rgba(0,0,0,0)' });
+        }
+      });
     }
     // carried gear
     const c = this.carriedNow();
     if (c) this.drawItem(g, c.i, c.x, c.y, { lift: true });
 
     this.drawDark(g, dt);
+    if (this.confettiAt && performance.now() >= this.confettiAt) {
+      this.confettiAt = 0;
+      this.fxp.emit({ x: 180, y: 150, n: 28, kind: 'paper', w: 150, h: 20, angle: -Math.PI / 2, cone: 1.6, speed: 0.8 });
+      this.fxp.emit({ x: 180, y: 20, n: 16, kind: 'paper', w: 170, h: 10, drift: true });
+    }
+    this.fxp.update(dt);
+    this.fxp.draw(g);
 
     // AJ's finger on Ivy's screen, so she can follow it over a call
     if (this.role === 'ivy' && this.running && !this.st.won) {
