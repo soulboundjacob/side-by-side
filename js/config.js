@@ -31,3 +31,8 @@ export const RENDER_DELAY = 110;    // ms the watching phone draws behind the li
 
 export const ROUNDS = 4;
 export const FINALE = 5;
+
+// Pictures, models and data carry the same version stamp as the code, so a
+// phone never mixes new code with a cached older asset.
+export const V = new URL(import.meta.url).searchParams.get('v') || '';
+export const asset = p => (V ? `${p}?v=${V}` : p);

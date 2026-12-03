@@ -1,5 +1,5 @@
 // The canvas, the app's rotation lock, and sprite drawing.
-import { BW, BH } from './config.js?v=2612022019';
+import { BW, BH, asset } from './config.js?v=2612022028';
 
 // ------------------------------------------------------------------ rotation lock
 // iOS can't lock portrait. When the page turns to landscape (a steering turn,
@@ -93,7 +93,7 @@ export const art = {
 
   manifest() {
     if (!this.ready) {
-      this.ready = fetch('assets/art/manifest.json').then(r => (r.ok ? r.json() : {})).catch(() => ({}))
+      this.ready = fetch(asset('assets/art/manifest.json')).then(r => (r.ok ? r.json() : {})).catch(() => ({}))
         .then(m => { this.meta = m; return m; });
     }
     return this.ready;
@@ -114,7 +114,7 @@ export const art = {
       const im = new Image();
       im.onload = () => { loaded.set(f, im); res(); };
       im.onerror = () => res();
-      im.src = `assets/art/${f}`;
+      im.src = asset(`assets/art/${f}`);
     })));
     this.files = this.files || new Map();
     for (const [f, im] of loaded) this.files.set(f, im);

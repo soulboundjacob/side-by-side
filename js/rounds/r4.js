@@ -10,10 +10,11 @@
 //
 // r4 state: n plated, turn (who cooks), flares done, fire 1 while flaring,
 //           toss { id, s, t0, from }, res { id, hit, x }, miss, won
-import { Round } from './base.js?v=2612022019';
-import { gl } from '../gl.js?v=2612022019';
-import { clamp, ease } from '../stage.js?v=2612022019';
-import { Particles } from '../juice.js?v=2612022019';
+import { asset } from '../config.js?v=2612022028';
+import { Round } from './base.js?v=2612022028';
+import { gl } from '../gl.js?v=2612022028';
+import { clamp, ease } from '../stage.js?v=2612022028';
+import { Particles } from '../juice.js?v=2612022028';
 
 const PAN_Y = 492, PAN_HALF = 48, FLIGHT = 1.3, APEX = 250;
 const G = 8 * APEX / (FLIGHT * FLIGHT), VY = G * FLIGHT / 2;
@@ -290,7 +291,7 @@ export class R4 extends Round {
     key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02;
     const tex = async k => {
       const m = art.meta[k]; if (!m) return null;
-      const base = await (KTEX[m.f] || (KTEX[m.f] = loader.loadAsync('assets/art/' + m.f)));
+      const base = await (KTEX[m.f] || (KTEX[m.f] = loader.loadAsync(asset('assets/art/' + m.f))));
       base.colorSpace = T.SRGBColorSpace;
       if (!m.sw) return base;
       const t = base.clone(); t.needsUpdate = true;

@@ -9,12 +9,12 @@
 //
 // r3 state: got { l0..l8 }, cp (last lamp), owner, won
 // live/<owner> { x, y, vx, vy }    ev/<sender> { k: 'ball', x, y, vx, vy }
-import { Round } from './base.js?v=2612022019';
-import { gl } from '../gl.js?v=2612022019';
-import { Track, clamp } from '../stage.js?v=2612022019';
-import { RENDER_DELAY } from '../config.js?v=2612022019';
-import { PARK, half } from './park.js?v=2612022019';
-import { Particles } from '../juice.js?v=2612022019';
+import { Round } from './base.js?v=2612022028';
+import { gl } from '../gl.js?v=2612022028';
+import { Track, clamp } from '../stage.js?v=2612022028';
+import { RENDER_DELAY, asset } from '../config.js?v=2612022028';
+import { PARK, half } from './park.js?v=2612022028';
+import { Particles } from '../juice.js?v=2612022028';
 
 const R = PARK.ball;
 const STEP = 1 / 120;
@@ -69,7 +69,7 @@ export class R3 extends Round {
   }
 
   async load() {
-    this.m3d = await fetch('assets/art/maze3d.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
+    this.m3d = await fetch(asset('assets/art/maze3d.json')).then(r => (r.ok ? r.json() : null)).catch(() => null);
     if (await gl.init()) {
       try { this.setup3d(await gl.load('maze')); } catch (e) { console.warn('maze model', e); this.g3 = null; }
     }

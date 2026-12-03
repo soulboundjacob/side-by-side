@@ -5,15 +5,15 @@
 //   -> 'clue' (clue card, both tap Next) -> next round's 'intro'.
 // Round 5 is the finale. Phase changes run in transactions, so when both
 // phones try at once exactly one change lands.
-import { TEXT } from './vault.js?v=2612022019';
-import { NAMES, OTHER, CODE_LETTERS, ROUNDS, FINALE } from './config.js?v=2612022019';
-import { sensors, mic, keepAwake } from './sensors.js?v=2612022019';
-import { fx } from './fx.js?v=2612022019';
-import { stage, layout, art } from './stage.js?v=2612022019';
-import { snow } from './snow.js?v=2612022019';
-import { makeRound } from './rounds/index.js?v=2612022019';
-import { bot } from './bot.js?v=2612022019';
-import { gl } from './gl.js?v=2612022019';
+import { TEXT } from './vault.js?v=2612022028';
+import { NAMES, OTHER, CODE_LETTERS, ROUNDS, FINALE, asset } from './config.js?v=2612022028';
+import { sensors, mic, keepAwake } from './sensors.js?v=2612022028';
+import { fx } from './fx.js?v=2612022028';
+import { stage, layout, art } from './stage.js?v=2612022028';
+import { snow } from './snow.js?v=2612022028';
+import { makeRound } from './rounds/index.js?v=2612022028';
+import { bot } from './bot.js?v=2612022028';
+import { gl } from './gl.js?v=2612022028';
 
 const $ = id => document.getElementById(id);
 const QS = new URLSearchParams(location.search);
@@ -43,7 +43,7 @@ async function boot() {
   snow.init($('snow'));
   if (!BOT) requestAnimationFrame(loop);
   try {
-    ({ net } = await import('./net.js?v=2612022019'));
+    ({ net } = await import('./net.js?v=2612022028'));
   } catch (e) {
     console.error(e);
     $('boot-msg').textContent = "Couldn't reach the game server. Check your connection, then reload.";
@@ -54,7 +54,7 @@ async function boot() {
   if (AUTOPLAY) bot.eager = true;
   wire();
   art.manifest().then(() => art.load(['fig_ivy', 'fig_aj', 'hero'])).then(() => {
-    if (art.has('hero')) $('hero').innerHTML = `<img src="assets/art/${art.meta.hero.f}" alt="">`;
+    if (art.has('hero')) $('hero').innerHTML = `<img src="${asset(`assets/art/${art.meta.hero.f}`)}" alt="">`;
   });
   fx.load(['tap', 'ready', 'join', 'tick', 'go', 'clue', 'hint', 'wait']);
 
@@ -144,6 +144,10 @@ function showScreen(id) {
 function render() {
   if (!net) return;
   const g = net.room.game;
+  // testers get a button that moves both phones on a room
+  const nx = $('nx-btn');
+  nx.hidden = !(net.pref('tester') && S.screen === 'game' && g && net.role && !BOT);
+  if (!nx.hidden) nx.textContent = g.round >= FINALE ? 'First room' : 'Next room';
   $('o-resume').hidden = !(S.screen === 'game' && S.resume);
   $('o-net').hidden = net.connected || S.screen === 'title' || S.screen === 'boot';
 
@@ -252,6 +256,11 @@ function wire() {
   $('t-close').onclick = tap(() => ($('o-test').hidden = true));
   // tester comments: a note plus a small picture of the screen
   $('fb-btn').onclick = tap(() => { S.wantShot = true; $('fb-text').value = ''; $('o-fb').hidden = false; setTimeout(() => $('fb-text').focus(), 50); });
+  $('nx-btn').onclick = tap(async () => {
+    const g = net && net.room.game;
+    if (!g) return;
+    await net.goToRound(g.round >= FINALE ? 1 : g.round + 1, { keepHints: true });
+  });
   $('fb-cancel').onclick = tap(() => ($('o-fb').hidden = true));
   $('fb-send').onclick = tap(async () => {
     const text = $('fb-text').value.trim();
@@ -374,7 +383,7 @@ function renderIntro(g) {
   $('in-pic').hidden = !pic;
   $('in-lights').hidden = !!pic;
   if (pic) {
-    const img = $('in-pic-img'), src = `assets/art/${pic[0]}.webp`;
+    const img = $('in-pic-img'), src = asset(`assets/art/${pic[0]}.webp`);
     if (img.getAttribute('src') !== src) img.src = src;
     img.style.objectPosition = `50% ${pic[1]}`;
   }
@@ -571,7 +580,7 @@ function confirmBox(title, msg, yes) {
 
 function openTest() {
   fx.buzz(30);
-  net.pref('tester', '1'); $('fb-btn').hidden = false;
+  net.pref('tester', '1'); $('fb-btn').hidden = false; render();
   const g = net && net.room.game;
   $('t-info').textContent = net && net.code ? `Room ${net.code} · this phone: ${net.role ? NAMES[net.role] : 'no seat'}` : 'Not in a room yet.';
   const box = $('t-rounds');

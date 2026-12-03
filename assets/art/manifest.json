@@ -282,6 +282,265 @@
   "h": 26,
   "w": 18
  },
+ "flag_A": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 0,
+  "sy": 0,
+  "w": 40
+ },
+ "flag_B": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 200,
+  "sy": 0,
+  "w": 40
+ },
+ "flag_C": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 400,
+  "sy": 0,
+  "w": 40
+ },
+ "flag_D": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 600,
+  "sy": 0,
+  "w": 40
+ },
+ "flag_E": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 800,
+  "sy": 0,
+  "w": 40
+ },
+ "flag_F": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 1000,
+  "sy": 0,
+  "w": 40
+ },
+ "flag_G": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 1200,
+  "sy": 0,
+  "w": 40
+ },
+ "flag_H": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 0,
+  "sy": 200,
+  "w": 40
+ },
+ "flag_I": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 200,
+  "sy": 200,
+  "w": 40
+ },
+ "flag_J": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 400,
+  "sy": 200,
+  "w": 40
+ },
+ "flag_K": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 600,
+  "sy": 200,
+  "w": 40
+ },
+ "flag_L": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 800,
+  "sy": 200,
+  "w": 40
+ },
+ "flag_M": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 1000,
+  "sy": 200,
+  "w": 40
+ },
+ "flag_N": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 1200,
+  "sy": 200,
+  "w": 40
+ },
+ "flag_O": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 0,
+  "sy": 400,
+  "w": 40
+ },
+ "flag_P": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 200,
+  "sy": 400,
+  "w": 40
+ },
+ "flag_Q": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 400,
+  "sy": 400,
+  "w": 40
+ },
+ "flag_R": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 600,
+  "sy": 400,
+  "w": 40
+ },
+ "flag_S": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 800,
+  "sy": 400,
+  "w": 40
+ },
+ "flag_T": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 1000,
+  "sy": 400,
+  "w": 40
+ },
+ "flag_U": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 1200,
+  "sy": 400,
+  "w": 40
+ },
+ "flag_V": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 0,
+  "sy": 600,
+  "w": 40
+ },
+ "flag_W": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 200,
+  "sy": 600,
+  "w": 40
+ },
+ "flag_X": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 400,
+  "sy": 600,
+  "w": 40
+ },
+ "flag_Y": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 600,
+  "sy": 600,
+  "w": 40
+ },
+ "flag_Z": {
+  "f": "flag_atlas.webp",
+  "h": 40,
+  "sh": 200,
+  "sw": 200,
+  "sx": 800,
+  "sy": 600,
+  "w": 40
+ },
+ "flagb_0": {
+  "f": "flagb_0.webp",
+  "h": 40,
+  "w": 40
+ },
+ "flagb_1": {
+  "f": "flagb_1.webp",
+  "h": 40,
+  "w": 40
+ },
+ "flagb_2": {
+  "f": "flagb_2.webp",
+  "h": 40,
+  "w": 40
+ },
+ "flagb_3": {
+  "f": "flagb_3.webp",
+  "h": 40,
+  "w": 40
+ },
+ "flagb_4": {
+  "f": "flagb_4.webp",
+  "h": 40,
+  "w": 40
+ },
  "frost_A": {
   "f": "frost_atlas.webp",
   "h": 76,

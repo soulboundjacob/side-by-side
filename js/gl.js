@@ -1,3 +1,4 @@
+import { asset } from './config.js?v=2612022028';
 // Live 3D layer (three.js). Every model is built in Blender and exported as a
 // GLB into assets/models/; this file only loads and renders them. The 2D stage
 // canvas sits on top, cleared transparent, for overlays and the HUD.
@@ -13,8 +14,8 @@ export const gl = {
     if (this.ready) return this.ready;
     this.ready = (async () => {
       try {
-        T = await import('./vendor/three.module.js?v=2612022019');
-        const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=2612022019');
+        T = await import('./vendor/three.module.js?v=2612022028');
+        const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=2612022028');
         loader = new GLTFLoader(); tmp = new T.Vector3(); this.T = T;
         this.cv = document.getElementById('gl');
         this.r = new T.WebGLRenderer({ canvas: this.cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -30,7 +31,7 @@ export const gl = {
 
   load(name) {
     if (!this.cache.has(name)) {
-      this.cache.set(name, loader.loadAsync(`assets/models/${name}.glb`).then(g => {
+      this.cache.set(name, loader.loadAsync(asset(`assets/models/${name}.glb`)).then(g => {
         // A textured material whose name ends in #RRGGBB is tinted with that colour
         // (one white knit, paint or cloth texture serves every colour of it).
         g.scene.traverse(o => {

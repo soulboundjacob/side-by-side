@@ -9,11 +9,11 @@
 //   won   server time the last item went on                                      (AJ writes)
 // live/ivy { x, y, on }   the beam
 // live/aj  { x, y, i, d } AJ's finger, the item he carries (-1 for none), finger down
-import { Round } from './base.js?v=2612022019';
-import { gl } from '../gl.js?v=2612022019';
-import { Track, clamp, ease } from '../stage.js?v=2612022019';
-import { RENDER_DELAY } from '../config.js?v=2612022019';
-import { Particles, Punch, punchAbout } from '../juice.js?v=2612022019';
+import { Round } from './base.js?v=2612022028';
+import { gl } from '../gl.js?v=2612022028';
+import { Track, clamp, ease } from '../stage.js?v=2612022028';
+import { RENDER_DELAY, asset } from '../config.js?v=2612022028';
+import { Particles, Punch, punchAbout } from '../juice.js?v=2612022028';
 
 // w, h: size as drawn; ay: where the peg sits in the sprite (0 = top)
 const ITEMS = [
@@ -347,7 +347,7 @@ export class R1 extends Round {
     sc.add(gl.shadows(root));
     const tex = async key => {
       const m = art.meta[key]; if (!m) return null;
-      const base = await (TEXC[m.f] || (TEXC[m.f] = loader.loadAsync('assets/art/' + m.f)));
+      const base = await (TEXC[m.f] || (TEXC[m.f] = loader.loadAsync(asset('assets/art/' + m.f))));
       base.colorSpace = T.SRGBColorSpace;
       if (!m.sw) return base;
       const t = base.clone(); t.needsUpdate = true;
@@ -372,16 +372,22 @@ export class R1 extends Round {
     const word = this.ctx.text.word, step = 33, x0 = 180 - (word.length - 1) * step / 2;
     for (let k = 0; k < word.length; k++) {
       if (word[k] === ' ') continue;
-      const m = await cut('paint_' + word[k], 40, 40);
-      m.castShadow = false; m.rotation.z = -((k * 37) % 7 - 3) * 0.02;
-      place(m, x0 + k * step, 222, 0.012);
+      // Felt bunting, one pennant a letter. The pennants hang blank until the round is
+      // won; the words must not be readable before then. (Older art: painted letters.)
+      const flags = !!art.meta['flag_' + word[k]];
+      const full = await cut((flags ? 'flag_' : 'paint_') + word[k], 40, 40);
+      const blank = flags && art.meta.flagb_0 ? await cut('flagb_' + (word.charCodeAt(k) - 65) % 5, 40, 40) : null;
+      const rot = -((k * 37) % 7 - 3) * 0.012;
+      full.rotation.z = rot; full.visible = false;
+      if (blank) { blank.rotation.z = rot; place(blank, x0 + k * step, 222, 0.03); }
+      G.letters.push({ full, blank, x: x0 + k * step, n: G.letters.length });
     }
     G.amb = new T.AmbientLight(0x9fb4d8, 0.05); sc.add(G.amb);
-    G.moon = new T.PointLight(0x9db8e8, 1.6, 7, 1.6); G.moon.position.set(0.7, -0.9, 0.9); sc.add(G.moon);
+    G.moon = new T.PointLight(0x9db8e8, 0.5, 7, 1.6); G.moon.position.set(0.7, -0.9, 0.9); sc.add(G.moon);
     G.lamp = new T.PointLight(0xffd9a0, 0, 16, 1.2); G.lamp.position.set(1.8, -1.6, 3.6); sc.add(G.lamp);
     sc.background = new T.Color(0x0b0806);
     root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.name === 'glow_#F6D58A') G.shade = m; });
-    G.spot = new T.SpotLight(0xffe6b8, 0, 30, 0.12, 0.5, 1.0); G.spot.position.set(1.8, -4.4, 7.5);
+    G.spot = new T.SpotLight(0xffe6b8, 0, 30, 0.12, 0.72, 1.0); G.spot.position.set(1.8, -4.4, 7.5);
     G.spot.castShadow = true; G.spot.shadow.mapSize.set(1024, 1024); G.spot.shadow.bias = -0.0006;
     sc.add(G.spot, G.spot.target);
     // a soft halo on every garland bulb (same places the Blender swag puts them)
@@ -411,15 +417,25 @@ export class R1 extends Round {
     this.par.y += (clamp(-t.y * 0.6, -0.2, 0.2) - this.par.y) * Math.min(1, dt * 5);
     G.cam.position.set(1.8 + this.par.x, -3.2 + this.par.y, D3);
     const f = 1 / Math.tan(G.cam.fov * Math.PI / 360), aspect = st.W / st.H;
+    // a little life: the dolls breathe and sway about their feet, and bounce when dressed
+    const now = performance.now() / 1000, calm = this.ctx.fx.reduced, sway = {};
+    for (const [n, who] of ['ivy', 'aj'].entries()) {
+      const r = calm ? 0 : 0.014 * Math.sin(now * 0.9 + n * 2.3), s = (calm ? 1 : 1 + 0.006 * Math.sin(now * 1.7 + n)) * this.punch[who].scale;
+      sway[who] = { r, s, x: -88 * s * Math.sin(r), y: 88 * s * Math.cos(r) };
+    }
     // gear
     const c = this.carriedNow();
     for (const [i, it] of ITEMS.entries()) {
       const w = this.item(i), mesh = G.items[i], worn = w === 'ivy' || w === 'aj';
       mesh.visible = !worn; G.worn[i].visible = worn;
       mesh.rotation.z = 0;
-      if (worn) { const fg = FIG[w]; place(G.worn[i], fg.x, fg.y - 88, 1.27); continue; }
+      if (worn) { const fg = FIG[w], sw = sway[w]; place(G.worn[i], fg.x + sw.x, fg.y - sw.y, 1.27, sw.s); G.worn[i].rotation.z = sw.r; continue; }
       if (c && c.i === i) { place(mesh, c.x, c.y, 0.7, 1.08); continue; }
-      if (w === 'h') { place(mesh, hookX(i), HOOK_Y + it.h * (0.5 - it.ay), 0.22); continue; }
+      if (w === 'h') {
+        const d = it.h * (0.5 - it.ay), th = calm ? 0 : 0.03 * Math.sin(now * 1.15 + i * 1.7);
+        place(mesh, hookX(i) + d * Math.sin(th), HOOK_Y + d * Math.cos(th), 0.22); mesh.rotation.z = th;
+        continue;
+      }
       const fall = this.falls.find(q => q.i === i);
       let y = FLOOR_Y - 12, k = 1;
       if (fall) {
@@ -434,7 +450,8 @@ export class R1 extends Round {
     }
     for (const who of ['ivy', 'aj']) {
       this.punch[who].update(dt);
-      place(G.figs[who], FIG[who].x, FIG[who].y - 88, 1.25);
+      const sw = sway[who];
+      place(G.figs[who], FIG[who].x + sw.x, FIG[who].y - sw.y, 1.25, sw.s); G.figs[who].rotation.z = sw.r;
     }
     // light: the beam, then the room lights when the round is won
     const b = this.beamNow();
@@ -448,8 +465,14 @@ export class R1 extends Round {
       const s = this.wonLocal ? (performance.now() - this.wonLocal) / 1000 : 9;
       lightsOn = s < 0.25 ? 0.6 : s < 0.4 ? 0 : s < 0.55 ? 0.7 : s < 0.7 ? 0.1 : Math.min(1, (s - 0.7) / 1.1);
     }
-    G.amb.intensity = 0.08 + lightsOn * 0.72; G.lamp.intensity = lightsOn * 26;
-    const now = performance.now() / 1000;
+    G.amb.intensity = 0.03 + lightsOn * 0.77; G.lamp.intensity = lightsOn * 26;
+    // the words: lettered pennants pop in one by one once the lights are back
+    const sWon = this.st.won ? (this.wonLocal ? (performance.now() - this.wonLocal) / 1000 : 9) : -1;
+    for (const L of G.letters) {
+      const t = sWon < 0 ? -1 : sWon - (1.0 + L.n * 0.11), show = !!this.ctx.answers || t >= 0;
+      L.full.visible = show; if (L.blank) L.blank.visible = !show;
+      if (show) place(L.full, L.x, 222, 0.03, t >= 0 && t < 0.6 ? 1 + 0.3 * Math.exp(-t * 7) * Math.cos(t * 20) : 1);
+    }
     G.halos.forEach((h, i) => { h.material.opacity = 0.62 + 0.3 * Math.sin(now * 1.3 + i * 2.1) * Math.sin(now * 0.37 + i); });
     if (G.shade) G.shade.emissiveIntensity = lightsOn * 1.4;
     gl.render(G.sc, G.cam, st, 0, 0, [-(f / aspect) * this.par.x / D3, -f * this.par.y / D3]);
@@ -584,7 +607,8 @@ export class R1 extends Round {
   }
 
   drawSign(g) {
-    // Cut-paper letters pinned to the planks behind the gear.
+    // Cut-paper letters pinned to the planks behind the gear. Hidden until the round is won.
+    if (!this.st.won && !this.ctx.answers) return;
     const word = this.ctx.text.word, art = this.ctx.art;
     const step = 33, x0 = 180 - (word.length - 1) * step / 2;
     if (art.has('paint_A')) {
