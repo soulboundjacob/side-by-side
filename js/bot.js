@@ -2,7 +2,7 @@
 // alone. It runs the real game code for that seat (in a hidden frame of the same
 // page) and gives it the same on-screen-control inputs a person would: drag the
 // beam, drag gear, turn the wheel, press the pedals, tilt the board, toss, catch.
-import { OTHER } from './config.js?v=2612030908';
+import { OTHER } from './config.js?v=2612031115';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };

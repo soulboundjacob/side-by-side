@@ -11,11 +11,11 @@
 //
 // r4 state: n plated, turn (who cooks), flares done, fire 1 while flaring,
 //           toss { id, s, t0, from }, res { id, hit, x }, miss, won
-import { asset } from '../config.js?v=2612030908';
-import { Round } from './base.js?v=2612030908';
-import { gl } from '../gl.js?v=2612030908';
-import { clamp, ease } from '../stage.js?v=2612030908';
-import { Particles } from '../juice.js?v=2612030908';
+import { asset } from '../config.js?v=2612031115';
+import { Round } from './base.js?v=2612031115';
+import { gl } from '../gl.js?v=2612031115';
+import { clamp, ease } from '../stage.js?v=2612031115';
+import { Particles } from '../juice.js?v=2612031115';
 
 const PAN_Y = 492, PAN_HALF = 48, FLIGHT = 1.3, APEX = 250;
 const G = 8 * APEX / (FLIGHT * FLIGHT), VY = G * FLIGHT / 2;
@@ -26,6 +26,14 @@ const BITE_R = 0.267;          // half the height of the piece, in model units
 const TONES = { shell: [0xf7a583, 0xf4703a], belly: [0xfbe6d8, 0xfbe9dc], tail: [0xee7c5c, 0xe2452a], sear: [0xf7a583, 0x7a3f1c] };   // just on the grill, done
 const CAM_D = 28, CAM_LIFT = 10.8, LANE = 1.2;   // the camera looks down across the counter; LANE is how far out from the wall the toss happens
 const WARM = [[292, 0.4], [188, 0.38], [428, 0.4], [532, 0.38]];   // food keeping warm at the back of the plate (board x, depth)
+// The turner swings from the hand that holds it. GRIP is the hand on the model (across, up) from the middle of
+// the blade; a full flick pitches the blade up by PITCH and rolls its face toward the viewer by ROLL.
+const GRIP = [-0.825, 0.258], PITCH = 0.95, ROLL = 0.5, REACH = 0.1;
+const smooth = u => u * u * (3 - 2 * u);
+// How far through a flick the turner is, 0 (flat on the plate) to 1 (blade thrown up), by the seconds since the piece left it.
+const swing = t => t < -0.05 || t > 0.85 ? 0 : t < 0.1 ? smooth((t + 0.05) / 0.15) : t < 0.3 ? 1 - 0.1 * (t - 0.1) / 0.2 : 0.9 * (1 - smooth((t - 0.3) / 0.55));
+// How high the middle of the blade is off the plate at that point of the swing (the piece rides it up).
+const bladeUp = sw => sw * REACH + (-GRIP[0] * Math.sin(sw * PITCH) - GRIP[1] * Math.cos(sw * PITCH)) * Math.cos(sw * ROLL) + GRIP[1];
 
 const U3 = 0.01, KTEX = {};
 let KPROPS = null;
@@ -156,6 +164,13 @@ export class R4 extends Round {
       if (r && r.hit) y = PAN_Y - 12;
     }
     return { x, y, rot, k };
+  }
+
+  // 0..1: the cook's turner mid-flick (a toss, or the small hop of a flick that was too soft).
+  swingNow() {
+    const f = this.flight, toss = f && f.from === this.role ? swing((this.ctx.now() - f.t0) / 1000) : 0;
+    const soft = this.hop > 0 ? 0.3 * Math.sin(Math.min(1, (0.5 - this.hop) / 0.3) * Math.PI) : 0;
+    return Math.max(toss, soft);
   }
 
   phase(p) {
@@ -337,6 +352,10 @@ export class R4 extends Round {
     G.fireGlow = new T.Sprite(new T.SpriteMaterial({ map: halo, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.32 })); sc.add(G.fireGlow);
     const over = new T.PointLight(0xffe2b8, 7, 9, 1.4); over.position.set(cx, -5.05 + 2.4, 1.7); sc.add(over);   // a lamp over the plate: a sheen on the steel
     G.aim = new T.Vector3();
+    // the turner hangs from the hand: 'hold' sits at the grip, so a flick swings the blade up from there
+    G.hold = new T.Group(); G.side = new T.Group(); G.side.add(G.hold); G.hold.add(G.tool); sc.add(G.side);
+    G.tool.position.set(-GRIP[0], -GRIP[1], 0);
+    if (this.role === 'aj') G.side.rotation.y = Math.PI;      // the handle on the far side from where the toss goes
     this.g3 = G;
   }
 
@@ -357,22 +376,27 @@ export class R4 extends Round {
     G.cam.position.set(cxb * U3, -cyb * U3 + lift, D);
     const f = 1 / Math.tan(G.cam.fov * Math.PI / 360);
     const kx = (this.ox + COOK_X) * U3, py = top + 0.01 - s.dip * U3;
-    // the cook's turner, or the catcher's bowl
-    G.tool.visible = s.mine; G.bowl.visible = !s.mine;
-    G.tool.position.set(kx, top + 0.01, z);
+    // the cook's turner (flicked up from the hand on a toss), or the catcher's bowl
+    const sw = this.swingNow(), up = bladeUp(sw), face = this.role === 'aj' ? -1 : 1;
+    G.side.visible = s.mine; G.bowl.visible = !s.mine;
+    G.side.position.set(kx, top + 0.01, z);
+    G.hold.position.set(GRIP[0] + sw * REACH, GRIP[1] + sw * REACH, 0);
+    G.hold.rotation.set(sw * ROLL * face, 0, sw * PITCH);
     G.bowl.position.set(s.px * U3, py, z);
     // the piece cooking on the plate
     const k = clamp(this.cook / COOK_S, 0, 1);
     const hop = this.hop > 0 ? Math.sin((0.5 - this.hop) / 0.5 * Math.PI) * 0.4 : 0;
     G.cook.visible = s.cookingHere;
-    G.cook.position.set(kx + 0.02, top + 0.022 + BITE_R + hop, z);   // standing on the turner's blade, never through it
+    G.cook.position.set(kx + 0.02, top + 0.03 + BITE_R + Math.max(hop, up), z);   // standing on the turner's blade, never through it
     G.cook.traverse(q => { const c = q.isMesh && G.tones[q.material.name]; if (c) q.material.color.lerpColors(c[0], c[1], k); });
     // the piece in the air; a catch rests a little high in the bowl so it shows over the rim
-    const fl = this.flight, p = fl ? this.posAt(fl, this.ctx.now()) : null;
-    G.fly.visible = !!p && p.k > 0 && p.k < FLIGHT + 0.6;
+    const fl = this.flight, p = fl ? this.posAt(fl, this.ctx.now()) : null, own = !!fl && fl.from === this.role;
+    G.fly.visible = !!p && (p.k > 0 || own) && p.k < FLIGHT + 0.6;      // the cook's own piece rides the blade through the wind-up
     if (G.fly.visible) {
       const rest = p.k > FLIGHT && fl.res && fl.res.hit ? 0.1 : 0;
-      G.fly.position.set(p.x * U3, -(p.y + 22) * U3 + BITE_R - 0.015 + rest, z); G.fly.rotation.z = -p.rot;
+      let y = -(p.y + 22) * U3 + BITE_R - 0.015 + rest;
+      if (own && p.k < 0.2) y = Math.max(y, top + 0.03 + BITE_R + up);   // thrown by the blade, never passed through by it
+      G.fly.position.set(p.x * U3, y, z); G.fly.rotation.z = -p.rot;
     }
     // trays on the shelf, and the lantern over each
     for (const pl of G.plates) {
@@ -387,7 +411,7 @@ export class R4 extends Round {
       for (const m of pl.paper) m.emissiveIntensity = 0.03 + a * 0.95;
     }
     // a flare-up: a stack pops up beside the cook's spot and burns until it is smothered
-    const fire = !!this.st.fire && s.cookingHere, vx = kx + FLARE_DX * U3;
+    const fire = !!this.st.fire && s.cookingHere, vx = kx + FLARE_DX * U3 * face;   // on the blade's side, clear of the handle
     this.volc = clamp(this.volc + ((fire ? 1 : 0) - this.volc) * Math.min(1, dt * 9), 0, 1);
     G.volc.visible = this.volc > 0.03; G.volc.position.set(vx, top + 0.01, z); G.volc.scale.setScalar(Math.max(0.001, ease.out(this.volc)));
     const now = performance.now(), sm = 1 - 0.7 * this.smother();
@@ -441,7 +465,7 @@ export class R4 extends Round {
     }
 
     // this phone's bowl, or (while it cooks) the turner and the piece on the plate
-    const px = this.ox + this.pan, kx = this.ox + COOK_X, vx = kx + FLARE_DX;
+    const px = this.ox + this.pan, kx = this.ox + COOK_X, vx = kx + FLARE_DX * (this.role === 'aj' ? -1 : 1);
     const cookingHere = this.cooking() && !this.inFlight();
     const f = this.flight;
     const mine = this.cooking() && !(f && f.from !== this.role && this.inFlight());   // a catch stays in the bowl until it has settled
@@ -468,11 +492,12 @@ export class R4 extends Round {
     }
     this.wasFire = fireHere;
     if (!live) {
-      if (mine) art.draw(g, 'r4_tool', kx, PAN_Y + 13, { w: 110, h: 50, ax: 0.818, ay: 0.94, ph: '#c3c9ce' });
+      const sw = this.swingNow(), dir = this.role === 'aj' ? -1 : 1;      // the picture swings from the hand too
+      if (mine) art.draw(g, 'r4_tool', kx + dir * (GRIP[0] + sw * REACH) * 100, PAN_Y + 13 - (GRIP[1] + sw * REACH) * 100, { w: 150, h: 50, ax: 0.242, ay: 0.36, rot: -dir * sw * PITCH, sx: dir, ph: '#c3c9ce' });
       else art.draw(g, 'r4_bowl', px, panY, { w: 92, h: 30, ph: '#f6f1e6' });
       if (cookingHere) {
         const k = clamp(this.cook / COOK_S, 0, 1);
-        const hopY = this.hop > 0 ? -Math.sin((0.5 - this.hop) / 0.5 * Math.PI) * 40 : 0;
+        const hopY = -Math.max(this.hop > 0 ? Math.sin((0.5 - this.hop) / 0.5 * Math.PI) * 40 : 0, bladeUp(sw) * 100);
         art.draw(g, 'r4_bite_raw', kx + 2, PAN_Y - 14 + hopY, { w: 60, h: 60, ph: '#a9b4ba' });
         if (k > 0) art.draw(g, 'r4_bite', kx + 2, PAN_Y - 14 + hopY, { w: 60, h: 60, alpha: k, ph: '#ff8a5b' });
       }
@@ -495,7 +520,8 @@ export class R4 extends Round {
     // the piece in flight
     if (f) {
       const p = this.posAt(f, this.ctx.now());
-      if (p.k > 0 && p.k < FLIGHT + 0.6) {
+      const own = f.from === this.role;
+      if ((p.k > 0 || own) && p.k < FLIGHT + 0.6) {
         if (this.ctx.answers && f.from !== this.role && p.k < FLIGHT) {
           const m = at(f.x1, PAN_Y + 12);
           g.fillStyle = 'rgba(244,199,107,0.5)'; g.beginPath(); g.ellipse(m.x, m.y, 30, 6, 0, 0, 7); g.fill();
@@ -503,7 +529,8 @@ export class R4 extends Round {
         if (!live) {
           g.fillStyle = 'rgba(0,0,0,0.18)';
           g.beginPath(); g.ellipse(p.x, PAN_Y + 40, 30 * (0.5 + p.y / PAN_Y * 0.5), 5, 0, 0, 7); g.fill();
-          art.draw(g, 'r4_bite', p.x, p.y - 2, { w: 60, h: 60, rot: p.rot, ph: '#ff8a5b' });
+          const ride = own && p.k < 0.2 ? PAN_Y - 14 - bladeUp(this.swingNow()) * 100 : 1e9;
+          art.draw(g, 'r4_bite', p.x, Math.min(p.y - 2, ride), { w: 60, h: 60, rot: p.rot, ph: '#ff8a5b' });
         }
       }
     }
