@@ -9,15 +9,34 @@
 //
 // r3 state: got { l0..l8 }, cp (last lamp), owner, won
 // live/<owner> { x, y, vx, vy }    ev/<sender> { k: 'ball', x, y, vx, vy }
-import { Round } from './base.js?v=2612021815';
-import { Track, clamp } from '../stage.js?v=2612021815';
-import { RENDER_DELAY } from '../config.js?v=2612021815';
-import { PARK, half } from './park.js?v=2612021815';
-import { Particles } from '../juice.js?v=2612021815';
+import { Round } from './base.js?v=2612021821';
+import { Track, clamp } from '../stage.js?v=2612021821';
+import { RENDER_DELAY } from '../config.js?v=2612021821';
+import { PARK, half } from './park.js?v=2612021821';
+import { Particles } from '../juice.js?v=2612021821';
 
 const R = PARK.ball;
 const STEP = 1 / 120;
 const GAIN = 1150, DAMP = 1.15, VMAX = 520;
+
+function homography(src, dst) {
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [u, v] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+  }
+  for (let c = 0; c < 8; c++) {
+    let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]]; [b[c], b[p]] = [b[p], b[c]];
+    for (let r = 0; r < 8; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
+  }
+  return b.map((v, i) => v / A[i][i]);
+}
+function applyH(h, x, y) {
+  const w = h[6] * x + h[7] * y + 1;
+  return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w];
+}
 
 export class R3 extends Round {
   constructor(ctx) {
@@ -46,6 +65,7 @@ export class R3 extends Round {
   }
 
   async load() {
+    this.m3d = await fetch('assets/art/maze3d.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
     await Promise.all([
       this.ctx.art.load(['r3_ivy', 'r3_aj', 'r3_ball', 'r3_gate', 'r3_lamp', 'r3_lamp_on', 'tile_slot', 'tile_*']),
       this.ctx.fx.load(['roll_loop', 'knock1', 'knock2', 'knock3', 'knock4', 'splash', 'lamp', 'whoosh', 'hole', 'gate',
@@ -253,7 +273,118 @@ export class R3 extends Round {
   }
 
   // ---------------------------------------------------------------- drawing
+  // The board art is a tilted 3D render (assets/art/maze3d.json gives where the
+  // board's corners land in the image). Physics stays in flat board units; every
+  // board-space thing is drawn through the homography P(x, y).
+  layout3d() {
+    const m = this.m3d, st = this.ctx.stage;
+    if (!m) return null;
+    if (!this.H) this.H = homography(m.board, m.px);
+    const halfW = m.W / 2, x0px = this.role === 'ivy' ? 0 : halfW;
+    const top = 96, availH = st.H - top - 18;
+    const sc = Math.min(st.W / halfW, availH / m.H);
+    const rw = halfW * sc, rh = m.H * sc;
+    const rx = (st.W - rw) / 2, ry = top + (availH - rh) / 2;
+    const toCss = (u, v) => [rx + (u - x0px) * sc, ry + v * sc];
+    const P = (x, y) => { const [u, v] = applyH(this.H, x, y); return toCss(u, v); };
+    return { P, rx, ry, rw, rh, sc };
+  }
+
   draw(dt) {
+    const { stage, art } = this.ctx;
+    const g = stage.g;
+    stage.fit(96, 18);
+    stage.clear('#3b2618');
+    const L3 = this.layout3d();
+    const key = this.role === 'ivy' ? 'r3_ivy' : 'r3_aj';
+    if (!L3 || !art.has(key)) { this.drawFlat(g, dt); return; }
+    stage.screen();
+    const { P } = L3;
+    const S = (x, y) => { const a = P(x, y), b = P(x + 1, y), c = P(x, y + 1); return [Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(c[0] - a[0], c[1] - a[1])]; };
+    art.draw(g, key, L3.rx + L3.rw / 2, L3.ry + L3.rh / 2, { w: L3.rw, h: L3.rh });
+    const mine = x => half(x) === this.role;
+    for (const [i, l] of PARK.lamps.entries()) {
+      if (!mine(l.x)) continue;
+      const [x, y] = P(l.x, l.y), [sx, sy] = S(l.x, l.y);
+      art.draw(g, i <= this.st.cp ? 'r3_lamp_on' : 'r3_lamp', x, y, { w: 22 * sx, h: 22 * sy });
+    }
+    const word = this.ctx.text.word;
+    PARK.letters.forEach((l, i) => {
+      if (this.st.got['l' + i] || !mine(l.x)) return;
+      const [x, y] = P(l.x, l.y), [sx, sy] = S(l.x, l.y);
+      art.draw(g, 'tile_' + word[i], x, y - 6 * sy, { w: 30 * sx, h: 30 * sx });
+    });
+    const gateK = this.gotAll() ? clamp((performance.now() - (this.gateOpen || 0)) / 700, 0, 1) : 0;
+    if (this.role === 'aj' && gateK < 1) {
+      const [x0, y0, x1, y1] = PARK.gate;
+      const [x, y] = P((x0 + x1) / 2, (y0 + y1) / 2), [sx, sy] = S((x0 + x1) / 2, (y0 + y1) / 2);
+      g.save(); g.globalAlpha = 1 - gateK;
+      art.draw(g, 'r3_gate', x, y, { w: (x1 - x0 + 4) * sx, h: (y1 - y0) * sy * (1 - gateK * 0.85), ph: '#8a5a32' });
+      g.restore();
+    }
+    // place names on little paper signs
+    const places = this.ctx.text.places;
+    for (const sgn of PARK.signs) {
+      if (!mine(sgn.x) || (sgn.id === 'p5' && !this.st.won && !this.ctx.answers)) continue;
+      const [x, y] = P(sgn.x, sgn.y), [sx] = S(sgn.x, sgn.y);
+      g.font = `600 ${Math.round(11 * sx)}px Figtree, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const w = g.measureText(places[sgn.id]).width + 12 * sx;
+      g.fillStyle = 'rgba(251,247,238,0.94)'; g.beginPath(); g.roundRect(x - w / 2, y - 9 * sx, w, 18 * sx, 5 * sx); g.fill();
+      g.fillStyle = '#2b3a34'; g.fillText(places[sgn.id], x, y + sx);
+    }
+    if (this.ctx.answers) {
+      g.save(); g.strokeStyle = 'rgba(244,199,107,0.7)'; g.lineWidth = 3; g.setLineDash([6, 6]); g.beginPath();
+      [PARK.start, ...PARK.letters, PARK.hole].forEach((p2, i) => { const [x, y] = P(p2.x, p2.y); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+      g.stroke(); g.restore();
+    }
+    // the ball, a sphere: same size both ways; shadow lies on the board
+    const b = this.ballNow();
+    if (b && !(this.sink && this.mine && performance.now() - this.sink > 500)) {
+      const sc = this.sink ? Math.max(0.3, 1 - (performance.now() - this.sink) / 600) : 1;
+      const [x, y] = P(b.x, b.y), [sx, sy] = S(b.x, b.y);
+      g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.ellipse(x + 3 * sx, y + 2 * sy, R * sx * sc, R * sy * sc, 0, 0, 7); g.fill();
+      art.draw(g, 'r3_ball', x, y - R * sy * sc, { w: R * 2 * sx * sc, h: R * 2 * sx * sc, rot: (b.spin || 0) });
+    }
+    // particles near the ball: draw through the local affine map at the ball
+    const anchor = b || PARK.start;
+    const [ax, ay] = P(anchor.x, anchor.y), [asx, asy] = S(anchor.x, anchor.y);
+    if (b && sc1(this, b)) {
+      const sp = Math.hypot(b.vx || 0, b.vy || 0);
+      this.puffAcc += dt * (sp - 190) / 330 * 22;
+      while (this.puffAcc >= 1) {
+        this.puffAcc -= 1;
+        this.fxp.emit({ x: b.x - b.vx / sp * R, y: b.y - b.vy / sp * R + 3, n: 1, kind: 'snow', w: 3, h: 3, bx: -b.vx * 0.08, by: -b.vy * 0.08, size: 0.8 });
+      }
+    } else this.puffAcc = 0;
+    this.fxp.update(dt);
+    g.save(); g.translate(ax, ay); g.scale(asx, asy); g.translate(-anchor.x, -anchor.y);
+    this.fxp.draw(g);
+    if (this.splashFx) {
+      this.splashFx.t += dt;
+      const k = this.splashFx.t / 0.6;
+      g.strokeStyle = `rgba(220,240,255,${Math.max(0, 1 - k)})`; g.lineWidth = 2;
+      g.beginPath(); g.arc(this.splashFx.x, this.splashFx.y, 6 + k * 22, 0, 7); g.stroke();
+      if (k > 1) this.splashFx = null;
+    }
+    g.restore();
+    // incoming: the ball is near the shared edge on the other phone
+    if (!this.mine && b) {
+      const dist = this.role === 'ivy' ? b.x - 360 : 360 - b.x;
+      if (dist > 0 && dist < 70) {
+        const [ex, ey] = P(360, b.y), a = 1 - dist / 70, r = 46 * asx;
+        const gr = g.createRadialGradient(ex, ey, 2, ex, ey, r);
+        gr.addColorStop(0, `rgba(244,199,107,${0.55 * a})`); gr.addColorStop(1, 'rgba(244,199,107,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(ex, ey, r, 0, 7); g.fill();
+      }
+    }
+    if (this.roll) {
+      const sp = b && this.mine ? Math.hypot(this.ball.vx, this.ball.vy) : 0;
+      this.roll.set(clamp(sp / 380, 0, 0.9), 0.8 + clamp(sp / 500, 0, 0.5));
+    }
+    this.drawTray(g, dt);
+  }
+
+  drawFlat(g0, dt) {
     const { stage, art } = this.ctx;
     const g = stage.g;
     stage.fit(96, 18);
