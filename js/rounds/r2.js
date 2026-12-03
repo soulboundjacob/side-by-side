@@ -13,10 +13,11 @@
 //   won  server time the last letter showed
 // live/aj  { x, y, h, v }  machine (h is unwrapped heading, radians)
 // live/ivy { g, b }        pedals
-import { Round } from './base.js?v=2612021853';
-import { Track, clamp } from '../stage.js?v=2612021853';
-import { RENDER_DELAY } from '../config.js?v=2612021853';
-import { Particles } from '../juice.js?v=2612021853';
+import { Round } from './base.js?v=2612021857';
+import { gl } from '../gl.js?v=2612021857';
+import { Track, clamp } from '../stage.js?v=2612021857';
+import { RENDER_DELAY } from '../config.js?v=2612021857';
+import { Particles } from '../juice.js?v=2612021857';
 
 const FIELD = { x0: 22, y0: 64, x1: 338, y1: 616, r: 78 };
 const CELL = 8, GW = 45, GH = 80;
@@ -25,6 +26,8 @@ const LW = 62, LH = 86;
 const MAX_V = 140, ACC = 115, BRAKE = 270, DRAG = 0.55, GRIP = 2.4, YAW = 2.3;
 const BODY_R = 21, BLADE_R = 22;
 const PEN_S = 5;
+
+let MACHINE = null;
 
 export class R2 extends Round {
   constructor(ctx) {
@@ -65,6 +68,9 @@ export class R2 extends Round {
       this.ctx.fx.load(['engine_loop', 'scrape_loop', 'outdoor_loop', 'thunk1', 'thunk2', 'thunk3', 'brake', 'thaw']),
     ]);
     this.cleanReady = false;
+    if (await gl.init()) {
+      try { this.setup3d(await gl.load('rink')); } catch (e) { console.warn('rink model', e); this.g3 = null; }
+    }
   }
 
   word() { return this.ctx.text.word; }
@@ -325,17 +331,61 @@ export class R2 extends Round {
     }
   }
 
+  // ---------------------------------------------------------------- live 3D
+  // Scenery and the machine are Blender models (assets/models/rink.glb). The ice
+  // is the same 2D composite as before, drawn to a canvas and used as a texture.
+  // The camera looks straight down and matches the 2D board mapping, so every
+  // overlay (spray, "+5 s", touches) lines up without change.
+  setup3d(root) {
+    const T = gl.T, sc = new T.Scene();
+    if (!MACHINE) { MACHINE = root.getObjectByName('machine'); if (MACHINE) MACHINE.removeFromParent(); }
+    sc.add(gl.shadows(root));
+    const cv = document.createElement('canvas'); cv.width = 720; cv.height = 1280;
+    this.iceG = cv.getContext('2d'); this.iceG.scale(2, 2);
+    const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+    const ice = new T.Mesh(new T.PlaneGeometry(3.6, 6.4), new T.MeshStandardMaterial({ map: tex, roughness: 0.32, metalness: 0.0 }));
+    ice.rotation.x = -Math.PI / 2; ice.position.set(1.8, 0.002, 3.2); ice.receiveShadow = true; sc.add(ice);
+    const machine = gl.shadows(MACHINE.clone()); sc.add(machine);
+    sc.add(new T.HemisphereLight(0xbfd0ea, 0x1a2a22, 0.85));
+    const moon = new T.DirectionalLight(0xe6eeff, 1.5);
+    moon.position.set(1.0, 9, 2.4); moon.target.position.set(1.8, 0, 3.2); sc.add(moon, moon.target);
+    moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
+    Object.assign(moon.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -4.5, near: 1, far: 16 });
+    moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.02;
+    for (const [x, y] of [[8, 40], [352, 40], [8, 600], [352, 600]]) {
+      const p = new T.PointLight(0xffd9a0, 5, 5, 1.6); p.position.set(x * 0.01, 0.75, y * 0.01); sc.add(p);
+    }
+    const cam = new T.PerspectiveCamera(30, 1, 0.5, 40); cam.up.set(0, 0, -1);
+    this.g3 = { sc, cam, tex, machine };
+  }
+
+  view3d(m) {
+    const G = this.g3, st = this.ctx.stage, D = 12;
+    const cx = (st.W / 2 - st.ox) / st.s * 0.01, cz = (st.H / 2 - st.oy) / st.s * 0.01;
+    G.cam.fov = 2 * Math.atan(st.H / st.s * 0.01 / 2 / D) * 180 / Math.PI;
+    G.cam.position.set(cx, D, cz); G.cam.lookAt(cx, 0, cz);
+    G.machine.visible = !!m;
+    if (m) { G.machine.position.set(m.x * 0.01, 0, m.y * 0.01); G.machine.rotation.y = -m.h; }
+    gl.render(G.sc, G.cam, st);
+  }
+
   draw(dt) {
     const { stage, art } = this.ctx;
-    const g = stage.g;
+    let g = stage.g;
     if (this.role === 'ivy') stage.fit(52, 150); else stage.fit(52, 110);
-    stage.clear('#0c2a22');
+    const live = !!this.g3;
+    if (live) stage.clear(); else stage.clear('#0c2a22');
     stage.board();
     const v = stage.view();
-    g.fillStyle = '#183c31'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
+    if (!live) { g.fillStyle = '#183c31'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
     if (!this.cleanReady) this.buildClean();
     this.fxp.update(dt);
     this.fxp.begin(g);
+    // in 3D the ice is painted into its own canvas (a texture), a few times a second
+    this.iceTick = (this.iceTick || 0) + 1;
+    const paint = !live || this.iceTick % 3 === 0, g2 = g;
+    if (live) g = this.iceG;
+    if (paint) {
 
     // scuffed ice
     if (art.has('r2_base')) art.draw(g, 'r2_base', 180, 320, { w: 360, h: 640 });
@@ -363,19 +413,22 @@ export class R2 extends Round {
 
     // a finished letter glows briefly
     if (this.glow) {
-      this.glow.t += dt;
+      this.glow.t += live ? dt * 3 : dt;
       const a = Math.max(0, 1 - this.glow.t / 1.2);
       g.save(); g.globalCompositeOperation = 'lighter'; this.drawLetters(g, a * 0.6, this.glow.i); g.restore();
       if (a <= 0) this.glow = null;
     }
+    }
+    if (live) { g = g2; if (paint) this.g3.tex.needsUpdate = true; }
 
     // the machine
     const m = this.machineNow();
+    if (live) this.view3d(m);
     if (m) {
       if (this.role === 'ivy' && this.running && m.v > 8) {
         this.clearAt(m.x - Math.sin(m.h) * 17, m.y + Math.cos(m.h) * 17, BLADE_R);
       }
-      art.draw(g, 'r2_machine', m.x, m.y, { w: 46, h: 68, rot: m.h, ph: '#e9eef0' });
+      if (!live) art.draw(g, 'r2_machine', m.x, m.y, { w: 46, h: 68, rot: m.h, ph: '#e9eef0' });
       // ice shavings thrown back from the blade
       if (m.v > 20 && !this.st.won && (this.running || this.role === 'ivy')) {
         this.shaveAcc += dt * clamp(m.v / MAX_V, 0, 1) * 34;
