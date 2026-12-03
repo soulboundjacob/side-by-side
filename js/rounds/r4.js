@@ -10,11 +10,11 @@
 //
 // r4 state: n plated, turn (who cooks), flares done, fire 1 while flaring,
 //           toss { id, s, t0, from }, res { id, hit, x }, miss, won
-import { asset } from '../config.js?v=2612022044';
-import { Round } from './base.js?v=2612022044';
-import { gl } from '../gl.js?v=2612022044';
-import { clamp, ease } from '../stage.js?v=2612022044';
-import { Particles } from '../juice.js?v=2612022044';
+import { asset } from '../config.js?v=2612022056';
+import { Round } from './base.js?v=2612022056';
+import { gl } from '../gl.js?v=2612022056';
+import { clamp, ease } from '../stage.js?v=2612022056';
+import { Particles } from '../juice.js?v=2612022056';
 
 const PAN_Y = 492, PAN_HALF = 48, FLIGHT = 1.3, APEX = 250;
 const G = 8 * APEX / (FLIGHT * FLIGHT), VY = G * FLIGHT / 2;
@@ -312,6 +312,14 @@ export class R4 extends Round {
     }
     G.fire = new T.Mesh(new T.PlaneGeometry(0.9, 0.8), new T.MeshBasicMaterial({ map: await tex('r4_fire'), transparent: true, depthWrite: false }));
     sc.add(G.fire);
+    // the burner's heat travels with the pan: a low blue glow under it while it cooks
+    const hc = document.createElement('canvas'); hc.width = hc.height = 64;
+    const hg = hc.getContext('2d'), gr = hg.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(150,200,255,0.95)'); gr.addColorStop(0.35, 'rgba(90,150,255,0.45)'); gr.addColorStop(1, 'rgba(60,110,255,0)');
+    hg.fillStyle = gr; hg.fillRect(0, 0, 64, 64);
+    const ht = new T.CanvasTexture(hc); ht.colorSpace = T.SRGBColorSpace;
+    G.heat = new T.Sprite(new T.SpriteMaterial({ map: ht, blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
+    sc.add(G.heat);
     G.raw = new T.Color(0xf1dca8); G.done = new T.Color(0xe2a85c);
     this.g3 = G;
   }
@@ -341,6 +349,11 @@ export class R4 extends Round {
       pl.crepe.visible = on; pl.letter.visible = on;
       pl.crepe.position.set(pl.x, -1.43 + 0.03 + (1 - ease.out(a)) * 0.3, 0.26);
       pl.letter.material.opacity = a;
+    }
+    G.heat.visible = s.cookingHere;
+    if (G.heat.visible) {
+      const fl2 = 0.8 + 0.2 * Math.sin(performance.now() / 90) * Math.sin(performance.now() / 37);
+      G.heat.position.set(s.px * U3, py - 0.012, z); G.heat.scale.set(0.95, 0.12 * fl2, 1); G.heat.material.opacity = 0.75;
     }
     const fire = !!this.st.fire && s.cookingHere;
     G.fire.visible = fire;

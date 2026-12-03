@@ -388,7 +388,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .finale.sign-in .fin-sign { opacity: 1; }
 .fin-actions { display: flex; gap: 10px; opacity: 0; pointer-events: none; transition: opacity .8s; }
 .finale.done .fin-actions { opacity: 1; pointer-events: auto; }
-.fin-actions .btn { flex: 1; }
+.fin-actions .btn { flex: 0 0 auto; }            /* one button now: keep it compact, on the same side as the words */
+.finale.ivy .fin-actions { justify-content: flex-end; }
 @media (prefers-reduced-motion: reduce) {
   .fin-words, .ticket, .fin-sign { transition-duration: .01s; }
 }
