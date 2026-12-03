@@ -384,7 +384,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .t-title { margin: 6px 0 8px; font: 600 25px/1.12 var(--title); color: var(--ink); }
 .t-body { margin: 0; font: 500 15.5px/1.48 var(--body); color: #3b4a45; }
 .t-for { display: block; margin-top: 12px; padding-top: 10px; border-top: 1.5px dashed rgba(29, 43, 39, .25); font: 750 13px var(--body); letter-spacing: .08em; color: var(--c); }
-.fin-sign { margin: 0; font: 600 21px/1.2 var(--title); opacity: 0; transition: opacity 1.2s; }
+.fin-sign { margin: 0; font: 600 21px/1.2 var(--title); opacity: 0; transition: opacity 1.2s; text-shadow: 0 1px 10px rgba(6, 22, 17, .95), 0 0 3px rgba(6, 22, 17, .8); }   /* stays readable over the snowy scene */
 .finale.sign-in .fin-sign { opacity: 1; }
 .fin-actions { display: flex; gap: 10px; opacity: 0; pointer-events: none; transition: opacity .8s; }
 .finale.done .fin-actions { opacity: 1; pointer-events: auto; }
