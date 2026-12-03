@@ -948,6 +948,16 @@
   "h": 640,
   "w": 360
  },
+ "r4_kitchen_aj": {
+  "f": "r4_kitchen_aj.webp",
+  "h": 640.0,
+  "w": 360.0
+ },
+ "r4_kitchen_ivy": {
+  "f": "r4_kitchen_ivy.webp",
+  "h": 640.0,
+  "w": 360.0
+ },
  "r4_lid": {
   "f": "r4_lid.webp",
   "h": 40,

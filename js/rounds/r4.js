@@ -10,9 +10,9 @@
 //
 // r4 state: n plated, turn (who cooks), flares done, fire 1 while flaring,
 //           toss { id, s, t0, from }, res { id, hit, x }, miss, won
-import { Round } from './base.js?v=2612021748';
-import { clamp, ease } from '../stage.js?v=2612021748';
-import { Particles } from '../juice.js?v=2612021748';
+import { Round } from './base.js?v=2612021808';
+import { clamp, ease } from '../stage.js?v=2612021808';
+import { Particles } from '../juice.js?v=2612021808';
 
 const PAN_Y = 492, PAN_HALF = 48, FLIGHT = 1.3, APEX = 250;
 const G = 8 * APEX / (FLIGHT * FLIGHT), VY = G * FLIGHT / 2;
@@ -61,7 +61,7 @@ export class R4 extends Round {
 
   async load() {
     await Promise.all([
-      this.ctx.art.load(['r4_kitchen', 'r4_pan', 'r4_crepe', 'r4_crepe_raw', 'r4_plate', 'r4_fire', 'r4_lid', 'choc_*']),
+      this.ctx.art.load(['r4_kitchen_ivy', 'r4_kitchen_aj', 'r4_pan', 'r4_crepe', 'r4_crepe_raw', 'r4_plate', 'r4_fire', 'r4_lid', 'choc_*']),
       this.ctx.fx.load(['sizzle_loop', 'toss', 'flop', 'splat', 'flare', 'fire_loop', 'puff', 'plate',
         'letter1', 'letter2', 'letter3', 'letter4', 'letter5', 'letter6']),
     ]);
@@ -273,7 +273,7 @@ export class R4 extends Round {
     const v = stage.view();
     g.fillStyle = '#3b2a22'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
     g.save(); g.translate(-this.ox, 0);
-    const key = 'r4_kitchen';
+    const key = 'r4_kitchen_' + this.role;
     if (art.has(key)) art.draw(g, key, this.ox + 180, 320, { w: 360, h: 640 });
     else this.drawStandIn(g);
 
