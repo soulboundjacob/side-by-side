@@ -1,7 +1,7 @@
 // Small visual effects: a pooled particle system, a screen shake and a scale
 // punch. Everything draws in board units, so call draw(g) while the board
 // transform is set. Effects only; nothing here changes how a round plays.
-import { fx } from './fx.js?v=2612022158';
+import { fx } from './fx.js?v=2612030806';
 
 const PAPER = ['#F08FAA', '#8CCFF2', '#F4C76B', '#FBF7EE', '#2E7A5E'];
 const WARM = ['#FFF3C4', '#F4C76B', '#FFE08A', '#FBF7EE'];

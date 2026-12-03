@@ -1,26 +1,29 @@
-// Round 4, crêpe toss. A kitchen split across both phones, seen from
-// the side. The cook flicks their phone to toss the crêpe; it flies off their
-// screen and onto the other one, where the catcher tilts to slide their pan
-// under it. Six catches, alternating, plate D-I-N-N-E-R across the pass:
-// three plates on Ivy's phone, three on AJ's. Twice the pan flares up and the
-// cook blows on the phone (or holds the lid) to put it out.
+// Round 4, the toss. One long grill counter split across both phones, seen
+// from the side. The cook flicks their phone to flip the piece off the grill; it
+// flies off their screen and onto the other one, where the catcher tilts to
+// slide their bowl under it. Six catches, alternating, fill six trays on the
+// shelf: three on Ivy's phone, three on AJ's, and a lantern over each lights
+// with its letter. Twice the grill flares up and the cook blows on the phone
+// (or holds the lid) to put it out.
 //
 // A toss is deterministic: { s, t0 } fixes the whole arc, so both phones draw
 // it with no streaming. The catcher's phone judges the catch.
 //
 // r4 state: n plated, turn (who cooks), flares done, fire 1 while flaring,
 //           toss { id, s, t0, from }, res { id, hit, x }, miss, won
-import { asset } from '../config.js?v=2612022158';
-import { Round } from './base.js?v=2612022158';
-import { gl } from '../gl.js?v=2612022158';
-import { clamp, ease } from '../stage.js?v=2612022158';
-import { Particles } from '../juice.js?v=2612022158';
+import { asset } from '../config.js?v=2612030806';
+import { Round } from './base.js?v=2612030806';
+import { gl } from '../gl.js?v=2612030806';
+import { clamp, ease } from '../stage.js?v=2612030806';
+import { Particles } from '../juice.js?v=2612030806';
 
 const PAN_Y = 492, PAN_HALF = 48, FLIGHT = 1.3, APEX = 250;
 const G = 8 * APEX / (FLIGHT * FLIGHT), VY = G * FLIGHT / 2;
 const COOK_S = 2.0;
 const SLOTS = [70, 180, 290];
-const SHELF_Y = 128;
+const SHELF_Y = 128, LAMP_Y = 53, COOK_X = 180, FLARE_DX = 55;
+const BITE_R = 0.267;          // half the height of the piece, in model units
+const TONES = { shell: [0xa9b4ba, 0xff8a5b], belly: [0xc6ced2, 0xfbe3d2], tail: [0x70808a, 0xe5482b] };   // raw, cooked
 
 const U3 = 0.01, KTEX = {};
 let KPROPS = null;
@@ -30,7 +33,7 @@ export class R4 extends Round {
     super(ctx);
     this.st = { n: 0, turn: 'ivy', flares: 0, fire: 0, toss: null, res: null, miss: 0, won: 0 };
     this.ox = this.role === 'ivy' ? 0 : 360;
-    this.pan = 180;                // this phone's pan, local x
+    this.pan = 180;                // this phone's bowl, local x
     this.cook = 0;                 // seconds cooked
     this.flight = null;            // { id, s, t0, from, x0, x1 }
     this.judged = new Set();
@@ -44,7 +47,8 @@ export class R4 extends Round {
     this.steamAcc = 0;
     this.sparkAcc = 0;
     this.wasFire = false;
-    this.dipT = 9;                 // seconds since a crêpe landed in this phone's pan
+    this.dipT = 9;                 // seconds since a catch landed in this phone's bowl
+    this.volc = 0;                 // 0..1, how far the flare-up's stack has popped up
     this.listen(ctx.net.watch('r4', v => this.onState(v || {})));
     this.listen(ctx.sensors.on('flick', s => this.flick(s)));
     this.pointer({
@@ -66,7 +70,7 @@ export class R4 extends Round {
 
   async load() {
     await Promise.all([
-      this.ctx.art.load(['r4_kitchen_ivy', 'r4_kitchen_aj', 'r4_pan', 'r4_crepe', 'r4_crepe_raw', 'r4_plate', 'r4_fire', 'r4_lid', 'choc_*']),
+      this.ctx.art.load(['r4_kitchen_ivy', 'r4_kitchen_aj', 'r4_bowl', 'r4_tool', 'r4_bite', 'r4_bite_raw', 'r4_plate', 'r4_lamp', 'r4_lamp_on', 'r4_volc', 'r4_fire', 'r4_lid', 'choc_*']),
       this.ctx.fx.load(['sizzle_loop', 'toss', 'flop', 'splat', 'flare', 'fire_loop', 'puff', 'plate',
         'letter1', 'letter2', 'letter3', 'letter4', 'letter5', 'letter6']),
     ]);
@@ -154,7 +158,7 @@ export class R4 extends Round {
 
   phase(p) {
     if (p === 'play') {
-      this.ctx.countTip(this.ctx.motionOK() ? 'Hold your phone flat-ish, like a pan.' : 'Swipe up to toss. Drag the pan to catch.');
+      this.ctx.countTip(this.ctx.motionOK() ? 'Hold your phone flat-ish, like a tray.' : 'Swipe up to toss. Drag the bowl to catch.');
       this.buildControls();
       if (!this.sizzle) this.sizzle = this.ctx.fx.loop('sizzle_loop', 0).start();
     }
@@ -210,7 +214,7 @@ export class R4 extends Round {
   update(dt) {
     if (this.st.won) return;
     const s = this.ctx.sensors;
-    // the pan follows tilt (or a finger); the cook's pan stays on the burner
+    // the bowl follows tilt (or a finger); it waits mid-counter while this phone cooks
     const target = this.cooking() && !this.inFlight() ? 180
       : (this.ctx.motionOK() ? clamp(180 + s.tilt().x * 430, 50, 310) : (this.touchPan ?? this.pan));
     this.pan += (target - this.pan) * Math.min(1, dt * 14);
@@ -249,7 +253,7 @@ export class R4 extends Round {
         if (r.committed && r.snapshot.val().won === now) setTimeout(() => this.ctx.complete(), 2800);
       }).catch(() => {});
       this.ctx.fx.play(hit ? 'flop' : 'splat'); this.ctx.fx.buzz(hit ? 30 : 15);
-      if (!hit) this.ctx.toast(Math.abs(f.x1 - panW) < PAN_HALF * 2 ? 'So close! Fresh crêpe coming.' : 'Missed. Fresh crêpe coming.');
+      if (!hit) this.ctx.toast(Math.abs(f.x1 - panW) < PAN_HALF * 2 ? 'So close! Another one is coming.' : 'Missed. Another one is coming.');
     }
     this.say();
   }
@@ -264,31 +268,32 @@ export class R4 extends Round {
       else if (this.inFlight()) msg = 'In the air…';
       else if (this.cook < COOK_S) msg = 'Cooking…';
       else msg = this.ctx.motionOK() ? `Flick your phone up to toss it to ${other}!` : `Swipe up to toss it to ${other}!`;
-    } else if (this.st.fire) msg = `${other}'s pan is on fire!`;
+    } else if (this.st.fire) msg = `${other}'s grill is flaring up!`;
     else if (this.inFlight()) msg = 'Catch it!';
-    else msg = `${other} is cooking. Get your pan ready.`;
+    else msg = `${other} is cooking. Get your bowl ready.`;
     el.textContent = msg;
     row.hidden = !(this.cooking() && this.st.fire);
   }
 
   // ---------------------------------------------------------------- drawing
   // ---------------------------------------------------------------- live 3D
-  // The kitchen, pan, crêpe, plates and lid are Blender models (assets/models/
-  // kitchen.glb), one kitchen across both phones. The camera sits a little high
+  // The counter and everything on it are Blender models (assets/models/
+  // kitchen.glb), one counter across both phones. The camera sits a little high
   // and its projection is skewed so the back wall still matches the 2D board.
   async setup3d(root) {
     const T = gl.T, sc = new T.Scene(), art = this.ctx.art, loader = new T.TextureLoader();
     if (!KPROPS) {
       const take = n => { const o = root.getObjectByName(n); if (o) o.removeFromParent(); return o; };
-      KPROPS = { pan: take('pan'), crepe: take('crepe'), plate: take('plate'), lid: take('lid') };
+      KPROPS = {};
+      for (const n of ['bowl', 'tool', 'bite', 'plate', 'lid', 'volcano', 'lantern']) KPROPS[n] = take(n);
     }
-    sc.add(gl.shadows(root)); sc.background = new T.Color(0x1a1310);
-    sc.add(new T.HemisphereLight(0xfff4e2, 0x6a5848, 1.7));
-    const key = new T.DirectionalLight(0xffe8c8, 2.2), cx = (this.ox + 180) * U3;
+    sc.add(gl.shadows(root)); sc.background = new T.Color(0x14100d);
+    sc.add(new T.HemisphereLight(0xfff0d8, 0x5a4a3c, 1.9));
+    const key = new T.DirectionalLight(0xffe6c4, 2.3), cx = (this.ox + 180) * U3;
     key.position.set(cx - 2, 3.5, 9); key.target.position.set(cx, -3.4, 0); sc.add(key, key.target);
     key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
     Object.assign(key.shadow.camera, { left: -4, right: 4, top: 5, bottom: -5, near: 1, far: 20 });
-    key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02; key.shadow.intensity = 0.5;      // soft kitchen shadows
+    key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02; key.shadow.intensity = 0.5;      // soft shadows
     const tex = async k => {
       const m = art.meta[k]; if (!m) return null;
       const base = await (KTEX[m.f] || (KTEX[m.f] = loader.loadAsync(asset('assets/art/' + m.f))));
@@ -300,69 +305,83 @@ export class R4 extends Round {
       return t;
     };
     const own = o => { const c = gl.shadows(o.clone()); c.traverse(q => { if (q.isMesh) q.material = q.material.clone(); }); sc.add(c); return c; };
-    const G = { sc, cam: new T.PerspectiveCamera(30, 1, 0.5, 60), pan: own(KPROPS.pan), cook: own(KPROPS.crepe), fly: own(KPROPS.crepe), lid: own(KPROPS.lid), plates: [] };
-    // a crêpe never sits in shadow (the pan's rim was greying the one cooking), and only the one in the air casts any
+    const G = { sc, cam: new T.PerspectiveCamera(30, 1, 0.5, 60), bowl: own(KPROPS.bowl), tool: own(KPROPS.tool), cook: own(KPROPS.bite), fly: own(KPROPS.bite),
+      lid: own(KPROPS.lid), volc: own(KPROPS.volcano), plates: [], tones: {} };
+    for (const n in TONES) G.tones[n] = TONES[n].map(c => new T.Color(c));
+    // the piece never sits in shadow, and only the one in the air casts any
     const bright = (o, cast) => o.traverse(q => { if (q.isMesh) { q.receiveShadow = false; q.castShadow = cast; } });
     bright(G.cook, false); bright(G.fly, true);
+    // a warm halo behind a lit lantern
+    const hc = document.createElement('canvas'); hc.width = hc.height = 64;
+    const hg = hc.getContext('2d'), gr = hg.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,214,150,0.9)'); gr.addColorStop(0.4, 'rgba(255,190,110,0.35)'); gr.addColorStop(1, 'rgba(255,170,80,0)');
+    hg.fillStyle = gr; hg.fillRect(0, 0, 64, 64);
+    const halo = new T.CanvasTexture(hc); halo.colorSpace = T.SRGBColorSpace;
     const word = this.ctx.text.word;
     for (let k = 0; k < 3; k++) {
-      const i = (this.role === 'ivy' ? 0 : 3) + k, x = (this.ox + SLOTS[k]) * U3;
+      const i = (this.role === 'ivy' ? 0 : 3) + k, x = (this.ox + SLOTS[k]) * U3, ly = -LAMP_Y * U3;
       const plate = own(KPROPS.plate); plate.position.set(x, -1.43, 0.26);
-      const crepe = own(KPROPS.crepe); crepe.scale.setScalar(0.9); bright(crepe, false);
-      const letter = new T.Mesh(new T.PlaneGeometry(0.4, 0.4), new T.MeshBasicMaterial({ map: await tex('choc_' + word[i]), transparent: true }));
-      letter.position.set(x, -0.98, 0.3); sc.add(letter);
-      G.plates.push({ i, x, crepe, letter });
+      const bite = own(KPROPS.bite); bite.scale.setScalar(0.62); bright(bite, false);
+      const lamp = own(KPROPS.lantern); lamp.position.set(x, ly, 0.26);
+      const paper = []; lamp.traverse(q => { if (q.isMesh && q.material.name === 'lantern') paper.push(q.material); });
+      const letter = new T.Mesh(new T.PlaneGeometry(0.36, 0.36), new T.MeshBasicMaterial({ map: await tex('choc_' + word[i]), transparent: true, depthWrite: false }));
+      letter.position.set(x, ly, 0.26 + 0.265); sc.add(letter);
+      const glow = new T.Sprite(new T.SpriteMaterial({ map: halo, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+      glow.position.set(x, ly, 0.2); glow.scale.set(1.5, 1.5, 1); sc.add(glow);
+      G.plates.push({ i, x, bite, letter, paper, glow });
     }
     G.fire = new T.Mesh(new T.PlaneGeometry(0.9, 0.8), new T.MeshBasicMaterial({ map: await tex('r4_fire'), transparent: true, depthWrite: false }));
     sc.add(G.fire);
-    // the burner's heat travels with the pan: a low blue glow under it while it cooks
-    const hc = document.createElement('canvas'); hc.width = hc.height = 64;
-    const hg = hc.getContext('2d'), gr = hg.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, 'rgba(150,200,255,0.95)'); gr.addColorStop(0.35, 'rgba(90,150,255,0.45)'); gr.addColorStop(1, 'rgba(60,110,255,0)');
-    hg.fillStyle = gr; hg.fillRect(0, 0, 64, 64);
-    const ht = new T.CanvasTexture(hc); ht.colorSpace = T.SRGBColorSpace;
-    G.heat = new T.Sprite(new T.SpriteMaterial({ map: ht, blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
-    sc.add(G.heat);
-    G.raw = new T.Color(0xf1dca8); G.done = new T.Color(0xe2a85c);
     this.g3 = G;
   }
 
+  // How hard the flames are being smothered, 0..1 (the lid coming down, or breath on the mic).
+  smother() { return clamp(Math.max(this.lid / 1.1, this.blow / 0.8), 0, 1); }
+
   view3d(dt, s) {
-    const G = this.g3, st = this.ctx.stage, D = 16, lift = 2.4, stove = -5.05, z = 0.62;   // the pan rides mid-range: clear of the splash guard and the range's front edge
+    const G = this.g3, st = this.ctx.stage, D = 16, lift = 2.4, top = -5.05, z = 0.62;   // everything rides mid-plate: clear of the back lip and the counter's edge
     const cxb = this.ox + (st.W / 2 - st.ox) / st.s, cyb = (st.H / 2 - st.oy) / st.s;
     G.cam.fov = 2 * Math.atan(st.H / st.s * U3 / 2 / D) * 180 / Math.PI;
     G.cam.position.set(cxb * U3, -cyb * U3 + lift, D);
     const f = 1 / Math.tan(G.cam.fov * Math.PI / 360);
-    const py = stove + 0.01 - s.dip * U3;
-    G.pan.position.set(s.px * U3, py, z);
-    // the crêpe cooking in this pan
+    const kx = (this.ox + COOK_X) * U3, py = top + 0.01 - s.dip * U3;
+    // the cook's turner, or the catcher's bowl
+    G.tool.visible = s.mine; G.bowl.visible = !s.mine;
+    G.tool.position.set(kx, top + 0.01, z);
+    G.bowl.position.set(s.px * U3, py, z);
+    // the piece cooking on the plate
     const k = clamp(this.cook / COOK_S, 0, 1);
     const hop = this.hop > 0 ? Math.sin((0.5 - this.hop) / 0.5 * Math.PI) * 0.4 : 0;
     G.cook.visible = s.cookingHere;
-    G.cook.position.set(s.px * U3, py + 0.034 + hop, z);   // lying on the pan's floor, never through it
-    G.cook.traverse(q => { if (q.isMesh) q.material.color.lerpColors(G.raw, G.done, k); });
-    // the crêpe in the air
+    G.cook.position.set(kx + 0.02, top + 0.022 + BITE_R + hop, z);   // standing on the turner's blade, never through it
+    G.cook.traverse(q => { const c = q.isMesh && G.tones[q.material.name]; if (c) q.material.color.lerpColors(c[0], c[1], k); });
+    // the piece in the air; a catch rests a little high in the bowl so it shows over the rim
     const fl = this.flight, p = fl ? this.posAt(fl, this.ctx.now()) : null;
     G.fly.visible = !!p && p.k > 0 && p.k < FLIGHT + 0.6;
-    if (G.fly.visible) { G.fly.position.set(p.x * U3, -(p.y + 22) * U3, z); G.fly.rotation.z = -p.rot; }
-    // plates on the pass
+    if (G.fly.visible) {
+      const rest = p.k > FLIGHT && fl.res && fl.res.hit ? 0.1 : 0;
+      G.fly.position.set(p.x * U3, -(p.y + 22) * U3 + BITE_R - 0.015 + rest, z); G.fly.rotation.z = -p.rot;
+    }
+    // trays on the shelf, and the lantern over each
     for (const pl of G.plates) {
       const on = pl.i < this.st.n, t0 = this.plateAnim[pl.i];
       const a = on ? (t0 ? clamp((performance.now() - t0) / 700, 0, 1) : 1) : 0;
-      pl.crepe.visible = on; pl.letter.visible = on;
-      pl.crepe.position.set(pl.x, -1.43 + 0.03 + (1 - ease.out(a)) * 0.3, 0.26);
-      pl.letter.material.opacity = a;
+      pl.bite.visible = on; pl.letter.visible = on;
+      pl.bite.position.set(pl.x - 0.1, -1.43 + 0.125 + BITE_R * 0.62 + (1 - ease.out(a)) * 0.3, 0.26);
+      pl.letter.material.opacity = a; pl.glow.material.opacity = a * 0.5;
+      for (const m of pl.paper) m.emissiveIntensity = 0.03 + a * 0.95;
     }
-    G.heat.visible = s.cookingHere;
-    if (G.heat.visible) {
-      const fl2 = 0.8 + 0.2 * Math.sin(performance.now() / 90) * Math.sin(performance.now() / 37);
-      G.heat.position.set(s.px * U3, py - 0.012, z); G.heat.scale.set(0.95, 0.12 * fl2, 1); G.heat.material.opacity = 0.75;
-    }
-    const fire = !!this.st.fire && s.cookingHere;
+    // a flare-up: a stack pops up beside the cook's spot and burns until it is smothered
+    const fire = !!this.st.fire && s.cookingHere, vx = kx + FLARE_DX * U3;
+    this.volc = clamp(this.volc + ((fire ? 1 : 0) - this.volc) * Math.min(1, dt * 9), 0, 1);
+    G.volc.visible = this.volc > 0.03; G.volc.position.set(vx, top + 0.01, z); G.volc.scale.setScalar(Math.max(0.001, ease.out(this.volc)));
     G.fire.visible = fire;
-    if (fire) { const w = 1 + Math.sin(performance.now() / 70) * 0.08; G.fire.scale.set(w, w, 1); G.fire.position.set(s.px * U3, py + 0.42, z + 0.05); }
-    G.lid.visible = fire && (this.lid > 0 || this.lidDown);
-    G.lid.position.set(s.px * U3, py + 0.07, z);
+    if (fire) {
+      const w = (1 + Math.sin(performance.now() / 70) * 0.08) * (0.85 - 0.6 * this.smother());
+      G.fire.scale.set(w, w, 1); G.fire.position.set(vx, top + 0.26 + 0.34 * w, z + 0.05);
+    }
+    G.lid.visible = fire && (this.lid > 0 || !!this.lidDown);
+    G.lid.position.set(vx, top + 0.012 + (1 - clamp(this.lid / 0.25, 0, 1)) * 0.5, z);
     gl.render(G.sc, G.cam, st, 0, 0, [0, -f * lift / D]);
   }
 
@@ -371,76 +390,84 @@ export class R4 extends Round {
     const g = stage.g;
     stage.fit(52, 96);
     const live = !!this.g3;
-    if (live) stage.clear(); else stage.clear('#2a1f1a');
+    if (live) stage.clear(); else stage.clear('#1f1712');
     stage.board();
     const v = stage.view();
-    if (!live) { g.fillStyle = '#3b2a22'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
+    if (!live) { g.fillStyle = '#2b2019'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
     g.save(); g.translate(-this.ox, 0);
     const key = 'r4_kitchen_' + this.role;
-    if (live) { /* the 3D scene draws the kitchen */ } else if (art.has(key)) art.draw(g, key, this.ox + 180, 320, { w: 360, h: 640 });
+    if (live) { /* the 3D scene draws the counter */ } else if (art.has(key)) art.draw(g, key, this.ox + 180, 320, { w: 360, h: 640 });
     else this.drawStandIn(g);
 
-    // plates on the pass: Ivy shows 1-3, AJ 4-6
+    // the shelf: Ivy shows trays 1-3, AJ 4-6, a lantern over each
     const word = this.ctx.text.word;
     for (let k = 0; k < (live ? 0 : 3); k++) {
       const i = (this.role === 'ivy' ? 0 : 3) + k;
       const x = this.ox + SLOTS[k];
-      art.draw(g, 'r4_plate', x, SHELF_Y, { w: 92, h: 30, ph: '#f4efe4' });
-      if (i < this.st.n) {
-        const t0 = this.plateAnim[i];
-        const a = t0 ? clamp((performance.now() - t0) / 700, 0, 1) : 1;
-        art.draw(g, 'r4_crepe', x, SHELF_Y - 8 - (1 - ease.out(a)) * 30, { w: 74, h: 16, alpha: a, ph: '#e6b26a' });
+      const on = i < this.st.n, t0 = this.plateAnim[i];
+      const a = on ? (t0 ? clamp((performance.now() - t0) / 700, 0, 1) : 1) : 0;
+      art.draw(g, 'r4_lamp', x, LAMP_Y - 2, { w: 60, h: 84, ph: '#e9dfc8' });
+      art.draw(g, 'r4_plate', x, SHELF_Y + 8, { w: 92, h: 20, ph: '#1b1a1d' });
+      if (on) {
+        art.draw(g, 'r4_lamp_on', x, LAMP_Y - 2, { w: 60, h: 84, alpha: a, ph: '#ffe9c0' });
+        art.draw(g, 'r4_bite', x - 10, SHELF_Y - 16 - (1 - ease.out(a)) * 30, { w: 37, h: 37, alpha: a, ph: '#ff8a5b' });
         g.save(); g.globalAlpha = a;
-        if (art.has('choc_' + word[i])) art.draw(g, 'choc_' + word[i], x, SHELF_Y - 34, { w: 36, h: 36 });
+        if (art.has('choc_' + word[i])) art.draw(g, 'choc_' + word[i], x, LAMP_Y, { w: 34, h: 34 });
         else {
-          g.font = '700 30px Fraunces, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-          g.fillStyle = '#4a2512'; g.fillText(word[i], x, SHELF_Y - 22);
+          g.font = '700 30px Fraunces, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillStyle = '#4a2512'; g.fillText(word[i], x, LAMP_Y);
         }
         g.restore();
       }
     }
 
-    // pans: draw this phone's pan, plus the crêpe in it while cooking
-    const px = this.ox + this.pan;
+    // this phone's bowl, or (while it cooks) the turner and the piece on the plate
+    const px = this.ox + this.pan, kx = this.ox + COOK_X, vx = kx + FLARE_DX;
     const cookingHere = this.cooking() && !this.inFlight();
+    const f = this.flight;
+    const mine = this.cooking() && !(f && f.from !== this.role && this.inFlight());   // a catch stays in the bowl until it has settled
     this.dipT += dt;
     const dip = this.dipT < 0.6 ? 5.5 * Math.exp(-this.dipT * 7) * Math.sin(this.dipT * 24) : 0;
     const panY = PAN_Y + dip;
-    // steam over the pan while it cooks; sparks and a puff around a flare-up
+    // steam while it cooks; sparks and a puff around a flare-up
     const fireHere = cookingHere && !!this.st.fire;
     if (cookingHere && !fireHere && this.cook > 0.2) {
       this.steamAcc += dt * 6;
-      while (this.steamAcc >= 1) { this.steamAcc -= 1; this.fxp.emit({ x: px, y: PAN_Y - 20, n: 1, kind: 'steam', w: 22, h: 3 }); }
+      while (this.steamAcc >= 1) { this.steamAcc -= 1; this.fxp.emit({ x: kx, y: PAN_Y - 20, n: 1, kind: 'steam', w: 22, h: 3 }); }
     }
     if (fireHere) {
-      if (!this.wasFire) this.fxp.emit({ x: px, y: PAN_Y - 44, n: 16, kind: 'spark', w: 22, h: 14 });
+      if (!this.wasFire) this.fxp.emit({ x: vx, y: PAN_Y - 44, n: 16, kind: 'spark', w: 22, h: 14 });
       this.sparkAcc += dt * 12;
-      while (this.sparkAcc >= 1) { this.sparkAcc -= 1; this.fxp.emit({ x: px, y: PAN_Y - 52, n: 1, kind: 'spark', w: 20, h: 12, angle: -Math.PI / 2, cone: 1.4, size: 0.8 }); }
+      while (this.sparkAcc >= 1) { this.sparkAcc -= 1; this.fxp.emit({ x: vx, y: PAN_Y - 52, n: 1, kind: 'spark', w: 20, h: 12, angle: -Math.PI / 2, cone: 1.4, size: 0.8 }); }
     } else if (this.wasFire && cookingHere && !this.st.fire) {
-      this.fxp.emit({ x: px, y: PAN_Y - 40, n: 10, kind: 'snow', w: 22, h: 8, angle: -Math.PI / 2, cone: 1.8, size: 1.3 });
+      this.fxp.emit({ x: vx, y: PAN_Y - 40, n: 10, kind: 'snow', w: 22, h: 8, angle: -Math.PI / 2, cone: 1.8, size: 1.3 });
     }
     this.wasFire = fireHere;
-    if (cookingHere) {
-      const k = clamp(this.cook / COOK_S, 0, 1);
-      const hopY = this.hop > 0 ? -Math.sin((0.5 - this.hop) / 0.5 * Math.PI) * 40 : 0;
-      if (!live) art.draw(g, k < 1 ? 'r4_crepe_raw' : 'r4_crepe', px, PAN_Y - 15 + hopY, { w: 90, h: 16, alpha: 0.5 + k * 0.5, ph: k < 1 ? '#f1dca8' : '#e2a85c' });
-    }
-    if (!live) art.draw(g, 'r4_pan', px, panY, { w: 138, h: 39, ax: 0.42, ph: '#2d2d33' });
-    if (this.st.fire && cookingHere) {
-      const fl = 1 + Math.sin(performance.now() / 70) * 0.08;
-      if (!live) art.draw(g, 'r4_fire', px, PAN_Y - 30, { w: 90 * fl, h: 80 * fl, ay: 0.9, ph: 'rgba(255,140,40,0.7)' });
-      if (!live && (this.lid > 0 || this.lidDown)) art.draw(g, 'r4_lid', px, PAN_Y - 30, { w: 104, h: 40, ph: '#9aa3ad' });
+    if (!live) {
+      if (mine) art.draw(g, 'r4_tool', kx, PAN_Y + 13, { w: 110, h: 50, ax: 0.818, ay: 0.94, ph: '#c3c9ce' });
+      else art.draw(g, 'r4_bowl', px, panY, { w: 92, h: 30, ph: '#f6f1e6' });
+      if (cookingHere) {
+        const k = clamp(this.cook / COOK_S, 0, 1);
+        const hopY = this.hop > 0 ? -Math.sin((0.5 - this.hop) / 0.5 * Math.PI) * 40 : 0;
+        art.draw(g, 'r4_bite_raw', kx + 2, PAN_Y - 14 + hopY, { w: 60, h: 60, ph: '#a9b4ba' });
+        if (k > 0) art.draw(g, 'r4_bite', kx + 2, PAN_Y - 14 + hopY, { w: 60, h: 60, alpha: k, ph: '#ff8a5b' });
+      }
+      if (fireHere) {
+        const fl = (1 + Math.sin(performance.now() / 70) * 0.08) * (1 - 0.6 * this.smother());
+        art.draw(g, 'r4_volc', vx, PAN_Y - 2, { w: 44, h: 36, ph: '#f3ead5' });
+        art.draw(g, 'r4_fire', vx, PAN_Y - 12, { w: 72 * fl, h: 64 * fl, ay: 0.9, ph: 'rgba(255,140,40,0.7)' });
+        if (this.lid > 0 || this.lidDown) art.draw(g, 'r4_lid', vx, PAN_Y - 7, { w: 60, h: 44, ph: '#9aa3ad' });
+      }
     }
     if (cookingHere && !this.st.fire) {
       // cooking ring
       const k = clamp(this.cook / COOK_S, 0, 1);
       g.strokeStyle = k < 1 ? 'rgba(244,199,107,0.85)' : 'rgba(140,220,160,0.95)'; g.lineWidth = 5; g.lineCap = 'round';
-      g.beginPath(); g.arc(px, PAN_Y - 70, 16, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(kx, PAN_Y - 84, 16, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.stroke();
     }
     if (this.sizzle) this.sizzle.set(cookingHere && !this.st.fire ? 0.5 : this.cooking() ? 0 : 0.12);
 
-    // the crêpe in flight
-    const f = this.flight;
+    // the piece in flight
     if (f) {
       const p = this.posAt(f, this.ctx.now());
       if (p.k > 0 && p.k < FLIGHT + 0.6) {
@@ -448,13 +475,13 @@ export class R4 extends Round {
           g.fillStyle = 'rgba(244,199,107,0.5)'; g.beginPath(); g.ellipse(f.x1, PAN_Y + 4, 30, 6, 0, 0, 7); g.fill();
         }
         if (!live) {
-        g.fillStyle = 'rgba(0,0,0,0.18)';
-        g.beginPath(); g.ellipse(p.x, PAN_Y + 40, 30 * (0.5 + p.y / PAN_Y * 0.5), 5, 0, 0, 7); g.fill();
-        art.draw(g, 'r4_crepe', p.x, p.y, { w: 90, h: 18, rot: p.rot, ph: '#e2a85c' });
+          g.fillStyle = 'rgba(0,0,0,0.18)';
+          g.beginPath(); g.ellipse(p.x, PAN_Y + 40, 30 * (0.5 + p.y / PAN_Y * 0.5), 5, 0, 0, 7); g.fill();
+          art.draw(g, 'r4_bite', p.x, p.y - 2, { w: 60, h: 60, rot: p.rot, ph: '#ff8a5b' });
         }
       }
     }
-    if (live) this.view3d(dt, { px, cookingHere, dip });
+    if (live) this.view3d(dt, { px, cookingHere, mine, dip });
     this.fxp.update(dt);
     this.fxp.draw(g);
     g.restore();
@@ -463,15 +490,14 @@ export class R4 extends Round {
       const k = this.wonLocal ? clamp((performance.now() - this.wonLocal) / 900, 0, 1) : 1;
       stage.board();
       g.save(); g.globalAlpha = k * 0.9;
-      g.fillStyle = 'rgba(244,199,107,0.25)'; g.fillRect(0, SHELF_Y - 70, 360, 100);
+      g.fillStyle = 'rgba(244,199,107,0.22)'; g.fillRect(0, 4, 360, 150);
       g.restore();
     }
   }
 
   drawStandIn(g) {
-    g.fillStyle = '#efe6d6'; g.fillRect(0, 0, 720, 640);
-    g.fillStyle = '#d8ccb6';
-    for (let x = 0; x < 720; x += 30) for (let y = 0; y < 460; y += 30) if ((x + y) % 60 === 0) g.fillRect(x, y, 30, 30);
+    g.fillStyle = '#4a3a30'; g.fillRect(0, 0, 720, 640);
+    g.fillStyle = '#f4e9cf'; g.fillRect(0, 190, 720, 240);
     g.fillStyle = '#6b4a35'; g.fillRect(0, SHELF_Y + 10, 720, 14);
     g.fillStyle = '#3a3a40'; g.fillRect(0, 520, 720, 120);
     g.fillStyle = '#1e1e22'; g.fillRect(130, 516, 100, 8); g.fillRect(490, 516, 100, 8);

@@ -1185,15 +1185,20 @@
   "h": 22,
   "w": 22
  },
- "r4_crepe": {
-  "f": "r4_crepe.webp",
-  "h": 16,
-  "w": 78
+ "r4_bite": {
+  "f": "r4_bite.webp",
+  "h": 60,
+  "w": 60
  },
- "r4_crepe_raw": {
-  "f": "r4_crepe_raw.webp",
-  "h": 16,
-  "w": 78
+ "r4_bite_raw": {
+  "f": "r4_bite_raw.webp",
+  "h": 60,
+  "w": 60
+ },
+ "r4_bowl": {
+  "f": "r4_bowl.webp",
+  "h": 30,
+  "w": 92
  },
  "r4_fire": {
   "ax": 0.5,
@@ -1202,37 +1207,47 @@
   "h": 80,
   "w": 90
  },
- "r4_kitchen": {
-  "f": "r4_kitchen.webp",
+ "r4_kitchen_aj": {
+  "f": "r4_kitchen_aj.webp",
   "h": 640,
   "w": 360
  },
- "r4_kitchen_aj": {
-  "f": "r4_kitchen_aj.webp",
-  "h": 640.0,
-  "w": 360.0
- },
  "r4_kitchen_ivy": {
   "f": "r4_kitchen_ivy.webp",
-  "h": 640.0,
-  "w": 360.0
+  "h": 640,
+  "w": 360
+ },
+ "r4_lamp": {
+  "f": "r4_lamp.webp",
+  "h": 84,
+  "w": 60
+ },
+ "r4_lamp_on": {
+  "f": "r4_lamp_on.webp",
+  "h": 84,
+  "w": 60
  },
  "r4_lid": {
   "f": "r4_lid.webp",
-  "h": 40,
-  "w": 104
- },
- "r4_pan": {
-  "ax": 0.42,
-  "ay": 0.5,
-  "f": "r4_pan.webp",
-  "h": 34,
-  "w": 120
+  "h": 44,
+  "w": 60
  },
  "r4_plate": {
   "f": "r4_plate.webp",
-  "h": 30,
+  "h": 20,
   "w": 92
+ },
+ "r4_tool": {
+  "ax": 0.818,
+  "ay": 0.94,
+  "f": "r4_tool.webp",
+  "h": 50,
+  "w": 110
+ },
+ "r4_volc": {
+  "f": "r4_volc.webp",
+  "h": 36,
+  "w": 44
  },
  "tile_A": {
   "f": "tile_atlas.webp",

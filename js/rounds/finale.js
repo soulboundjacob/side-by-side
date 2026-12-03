@@ -3,11 +3,11 @@
 // edge (both phones time it from game.at, so it flows across the gap).
 // Then each phone shows its half of the closing words and its own ticket,
 // and the sign-off spans both.
-import { Round } from './base.js?v=2612022158';
-import { clamp, ease } from '../stage.js?v=2612022158';
-import { Particles } from '../juice.js?v=2612022158';
-import { gl } from '../gl.js?v=2612022158';
-import { asset } from '../config.js?v=2612022158';
+import { Round } from './base.js?v=2612030806';
+import { clamp, ease } from '../stage.js?v=2612030806';
+import { Particles } from '../juice.js?v=2612030806';
+import { gl } from '../gl.js?v=2612030806';
+import { asset } from '../config.js?v=2612030806';
 
 const N = 12;                              // bulbs across both phones
 const bulbX = i => 30 + i * 60;            // world x, 0..720
@@ -111,7 +111,7 @@ export class Finale extends Round {
 
   // ---------------------------------------------------------------- live 3D
   // The night scene is a Blender model (assets/models/last.glb) across both phones:
-  // a pond rink on the left, a lit bistro on the right. The twelve bulbs are real
+  // a pond rink on the left, a lit shopfront on the right. The twelve bulbs are real
   // glass; as they light, the lamps and windows come up with them.
   async setup3d(root) {
     const T = gl.T, sc = new T.Scene(), art = this.ctx.art;
