@@ -10,11 +10,11 @@
 //
 // r4 state: n plated, turn (who cooks), flares done, fire 1 while flaring,
 //           toss { id, s, t0, from }, res { id, hit, x }, miss, won
-import { asset } from '../config.js?v=2612022101';
-import { Round } from './base.js?v=2612022101';
-import { gl } from '../gl.js?v=2612022101';
-import { clamp, ease } from '../stage.js?v=2612022101';
-import { Particles } from '../juice.js?v=2612022101';
+import { asset } from '../config.js?v=2612022130';
+import { Round } from './base.js?v=2612022130';
+import { gl } from '../gl.js?v=2612022130';
+import { clamp, ease } from '../stage.js?v=2612022130';
+import { Particles } from '../juice.js?v=2612022130';
 
 const PAN_Y = 492, PAN_HALF = 48, FLIGHT = 1.3, APEX = 250;
 const G = 8 * APEX / (FLIGHT * FLIGHT), VY = G * FLIGHT / 2;
@@ -325,7 +325,7 @@ export class R4 extends Round {
   }
 
   view3d(dt, s) {
-    const G = this.g3, st = this.ctx.stage, D = 16, lift = 2.4, stove = -5.05, z = 0.45;
+    const G = this.g3, st = this.ctx.stage, D = 16, lift = 2.4, stove = -5.05, z = 0.62;   // the pan rides mid-range: clear of the splash guard and the range's front edge
     const cxb = this.ox + (st.W / 2 - st.ox) / st.s, cyb = (st.H / 2 - st.oy) / st.s;
     G.cam.fov = 2 * Math.atan(st.H / st.s * U3 / 2 / D) * 180 / Math.PI;
     G.cam.position.set(cxb * U3, -cyb * U3 + lift, D);
@@ -336,7 +336,7 @@ export class R4 extends Round {
     const k = clamp(this.cook / COOK_S, 0, 1);
     const hop = this.hop > 0 ? Math.sin((0.5 - this.hop) / 0.5 * Math.PI) * 0.4 : 0;
     G.cook.visible = s.cookingHere;
-    G.cook.position.set(s.px * U3, py + 0.02 + hop, z);
+    G.cook.position.set(s.px * U3, py + 0.034 + hop, z);   // lying on the pan's floor, never through it
     G.cook.traverse(q => { if (q.isMesh) q.material.color.lerpColors(G.raw, G.done, k); });
     // the crêpe in the air
     const fl = this.flight, p = fl ? this.posAt(fl, this.ctx.now()) : null;

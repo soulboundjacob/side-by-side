@@ -9,12 +9,12 @@
 //
 // r3 state: got { l0..l8 }, cp (last lamp), owner, won
 // live/<owner> { x, y, vx, vy }    ev/<sender> { k: 'ball', x, y, vx, vy }
-import { Round } from './base.js?v=2612022101';
-import { gl } from '../gl.js?v=2612022101';
-import { Track, clamp } from '../stage.js?v=2612022101';
-import { RENDER_DELAY, asset } from '../config.js?v=2612022101';
-import { PARK, half } from './park.js?v=2612022101';
-import { Particles } from '../juice.js?v=2612022101';
+import { Round } from './base.js?v=2612022130';
+import { gl } from '../gl.js?v=2612022130';
+import { Track, clamp } from '../stage.js?v=2612022130';
+import { RENDER_DELAY, asset } from '../config.js?v=2612022130';
+import { PARK, half } from './park.js?v=2612022130';
+import { Particles } from '../juice.js?v=2612022130';
 
 const R = PARK.ball;
 const STEP = 1 / 120;
@@ -311,9 +311,9 @@ export class R3 extends Round {
       if (glass) { glass.material.transparent = true; glass.material.opacity = 0.42; }
     }
     inner.add(gl.shadows(root));
-    sc.add(new T.HemisphereLight(0xcfe0f5, 0x5a5348, 0.8));          // a low winter sun: warm light, long blue shadows
-    const sun = new T.DirectionalLight(0xffe2bd, 2.5);
-    sun.position.set(cx - 4.2, 4.6, cz - 2.6); sun.target.position.set(cx, 0, cz); sc.add(sun, sun.target);
+    sc.add(new T.HemisphereLight(0xe6eef8, 0x6a6258, 1.05));         // soft daylight on felt: gentle shadows, true colours
+    const sun = new T.DirectionalLight(0xfff0dc, 1.9);
+    sun.position.set(cx - 3.4, 5.6, cz - 2.4); sun.target.position.set(cx, 0, cz); sc.add(sun, sun.target);
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -3.4, right: 3.4, top: 4.4, bottom: -4.4, near: 1, far: 16 });
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
