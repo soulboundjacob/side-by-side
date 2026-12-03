@@ -9,12 +9,12 @@
 //
 // r3 state: got { l0..l8 }, cp (last lamp), owner, won
 // live/<owner> { x, y, vx, vy }    ev/<sender> { k: 'ball', x, y, vx, vy }
-import { Round } from './base.js?v=2612022056';
-import { gl } from '../gl.js?v=2612022056';
-import { Track, clamp } from '../stage.js?v=2612022056';
-import { RENDER_DELAY, asset } from '../config.js?v=2612022056';
-import { PARK, half } from './park.js?v=2612022056';
-import { Particles } from '../juice.js?v=2612022056';
+import { Round } from './base.js?v=2612022101';
+import { gl } from '../gl.js?v=2612022101';
+import { Track, clamp } from '../stage.js?v=2612022101';
+import { RENDER_DELAY, asset } from '../config.js?v=2612022101';
+import { PARK, half } from './park.js?v=2612022101';
+import { Particles } from '../juice.js?v=2612022101';
 
 const R = PARK.ball;
 const STEP = 1 / 120;
@@ -329,8 +329,11 @@ export class R3 extends Round {
       const t = new T.Group(); t.add(gl.shadows(PROPS.tile.clone()));
       const cv = document.createElement('canvas'); cv.width = cv.height = 128;
       const c = cv.getContext('2d');
-      c.font = '700 96px Fraunces, Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillStyle = '#5a3a1e'; c.fillText(word[i], 64, 70);
+      // A tile on the board keeps its letter to itself (a small star); the letter shows in the
+      // tray once the ball has collected it, so the word can't be read off the board early.
+      c.fillStyle = '#b08d57'; c.translate(64, 64); c.beginPath();
+      for (let q = 0; q < 8; q++) { const a = q * Math.PI / 4, rr = q % 2 ? 9 : 26; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      c.closePath(); c.fill();
       const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
       const face = new T.Mesh(new T.PlaneGeometry(0.22, 0.22), new T.MeshBasicMaterial({ map: tex, transparent: true }));
       face.rotation.x = -Math.PI / 2; face.position.y = 0.052; t.add(face);
@@ -394,7 +397,7 @@ export class R3 extends Round {
     PARK.letters.forEach((l, i) => {
       if (live || this.st.got['l' + i] || !mine(l.x)) return;
       const [x, y] = P(l.x, l.y), [sx, sy] = S(l.x, l.y);
-      art.draw(g, 'tile_' + word[i], x, y - 6 * sy, { w: 30 * sx, h: 30 * sx });
+      g.fillStyle = '#F6EEDC'; g.beginPath(); g.roundRect(x - 14 * sx, y - 6 * sy - 14 * sx, 28 * sx, 28 * sx, 6 * sx); g.fill();   // blank until collected
     });
     const gateK = this.gotAll() ? clamp((performance.now() - (this.gateOpen || 0)) / 700, 0, 1) : 0;
     if (!live && this.role === 'aj' && gateK < 1) {
@@ -489,9 +492,8 @@ export class R3 extends Round {
     g.font = '700 20px Fraunces, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     PARK.letters.forEach((l, i) => {
       if (this.st.got['l' + i] || half(l.x) !== this.role) return;
-      if (art.has('tile_' + word[i])) { art.draw(g, 'tile_' + word[i], l.x, l.y, { w: 30, h: 30 }); return; }
-      g.fillStyle = '#F6EEDC'; g.beginPath(); g.roundRect(l.x - 14, l.y - 14, 28, 28, 6); g.fill();
-      g.fillStyle = '#5a3a1e'; g.fillText(word[i], l.x, l.y + 1);
+      g.fillStyle = '#F6EEDC'; g.beginPath(); g.roundRect(l.x - 14, l.y - 14, 28, 28, 6); g.fill();   // blank until collected
+      g.fillStyle = '#b08d57'; g.fillText('\u2726', l.x, l.y + 1);
     });
     const gateK = this.gotAll() ? clamp((performance.now() - (this.gateOpen || 0)) / 700, 0, 1) : 0;
     if (this.role === 'aj' && gateK < 1) {
