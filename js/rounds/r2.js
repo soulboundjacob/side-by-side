@@ -69,7 +69,7 @@ export class R2 extends Round {
     ]);
     this.cleanReady = false;
     if (await gl.init()) {
-      try { this.setup3d(await gl.load('rink')); } catch (e) { console.warn('rink model', e); this.g3 = null; }
+      try { this.setup3d(await gl.load('field')); } catch (e) { console.warn('field model', e); this.g3 = null; }
     }
   }
 
@@ -332,7 +332,7 @@ export class R2 extends Round {
   }
 
   // ---------------------------------------------------------------- live 3D
-  // Scenery and the machine are Blender models (assets/models/rink.glb). The ice
+  // Scenery and the machine are Blender models (assets/models/field.glb). The ice
   // is the same 2D composite as before, drawn to a canvas and used as a texture.
   // The camera looks straight down and matches the 2D board mapping, so every
   // overlay (spray, "+5 s", touches) lines up without change.
