@@ -5,15 +5,15 @@
 //   -> 'clue' (clue card, both tap Next) -> next round's 'intro'.
 // Round 5 is the finale. Phase changes run in transactions, so when both
 // phones try at once exactly one change lands.
-import { TEXT } from './vault.js?v=2612031122';
-import { NAMES, OTHER, CODE_LETTERS, ROUNDS, FINALE, asset } from './config.js?v=2612031122';
-import { sensors, mic, keepAwake } from './sensors.js?v=2612031122';
-import { fx } from './fx.js?v=2612031122';
-import { stage, layout, art } from './stage.js?v=2612031122';
-import { snow } from './snow.js?v=2612031122';
-import { makeRound } from './rounds/index.js?v=2612031122';
-import { bot } from './bot.js?v=2612031122';
-import { gl } from './gl.js?v=2612031122';
+import { TEXT } from './vault.js?v=2612031222';
+import { NAMES, OTHER, CODE_LETTERS, ROUNDS, FINALE, asset } from './config.js?v=2612031222';
+import { sensors, mic, keepAwake } from './sensors.js?v=2612031222';
+import { fx } from './fx.js?v=2612031222';
+import { stage, layout, art } from './stage.js?v=2612031222';
+import { snow } from './snow.js?v=2612031222';
+import { makeRound } from './rounds/index.js?v=2612031222';
+import { bot } from './bot.js?v=2612031222';
+import { gl } from './gl.js?v=2612031222';
 
 const $ = id => document.getElementById(id);
 const QS = new URLSearchParams(location.search);
@@ -41,7 +41,7 @@ async function boot() {
   snow.init($('snow'));
   if (!BOT) requestAnimationFrame(loop);
   try {
-    ({ net } = await import('./net.js?v=2612031122'));
+    ({ net } = await import('./net.js?v=2612031222'));
   } catch (e) {
     console.error(e);
     $('boot-msg').textContent = "Couldn't reach the game server. Check your connection, then reload.";
@@ -56,7 +56,6 @@ async function boot() {
   });
   fx.load(['tap', 'ready', 'join', 'tick', 'go', 'clue', 'hint', 'wait']);
 
-  if (PRACTICE || DEV) net.pref('tester', '1');
   if (PRACTICE && !net.pref('practice')) net.forget();   // the practice link always starts its own room
   const saved = net.saved();
   if (saved.code && await net.roomExists(saved.code).catch(() => false)) {
@@ -141,10 +140,6 @@ function showScreen(id) {
 function render() {
   if (!net) return;
   const g = net.room.game;
-  // testers get a button that moves both phones on a room
-  const nx = $('nx-btn');
-  nx.hidden = !(net.pref('tester') && S.screen === 'game' && g && net.role && !BOT);
-  if (!nx.hidden) nx.textContent = g.round >= FINALE ? 'First room' : 'Next room';
   $('o-resume').hidden = !(S.screen === 'game' && S.resume);
   $('o-net').hidden = net.connected || S.screen === 'title' || S.screen === 'boot';
 
@@ -251,11 +246,6 @@ function wire() {
   holdable($('title'), 2000, openTest);
   holdable($('hud-title'), 2000, openTest);
   $('t-close').onclick = tap(() => ($('o-test').hidden = true));
-  $('nx-btn').onclick = tap(async () => {
-    const g = net && net.room.game;
-    if (!g) return;
-    await net.goToRound(g.round >= FINALE ? 1 : g.round + 1, { keepHints: true });
-  });
   $('t-partner').onclick = tap(() => {
     $('o-test').hidden = true;
     if (S.practice) { dropPartner(); S.practice = false; net.pref('practice', null); toast('Practice partner off.'); return; }
@@ -558,7 +548,6 @@ function confirmBox(title, msg, yes) {
 
 function openTest() {
   fx.buzz(30);
-  net.pref('tester', '1'); render();
   const g = net && net.room.game;
   $('t-info').textContent = net && net.code ? `Room ${net.code} · this phone: ${net.role ? NAMES[net.role] : 'no seat'}` : 'Not in a room yet.';
   const box = $('t-rounds');

@@ -412,10 +412,3 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 
 #gl { position: absolute; inset: 0; z-index: 1; display: none; pointer-events: none; }
-
-/* testers: a pill that moves both phones on a room */
-.nx-btn {
-  position: absolute; right: 10px; top: calc(62px + var(--safe-t)); z-index: 5; padding: 9px 13px; border-radius: 999px;
-  font: 600 13px/1 var(--ui, system-ui); color: var(--gold); letter-spacing: .02em;
-  background: rgba(6, 22, 17, .7); box-shadow: inset 0 0 0 1.5px rgba(244, 199, 107, .8); opacity: .9;
-}

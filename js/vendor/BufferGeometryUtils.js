@@ -10,7 +10,7 @@ import {
 	TriangleStripDrawMode,
 	TrianglesDrawMode,
 	Vector3,
-} from './three.module.js?v=2612031122';
+} from './three.module.js?v=2612031222';
 
 /**
  * @module BufferGeometryUtils
