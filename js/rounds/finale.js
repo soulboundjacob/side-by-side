@@ -3,11 +3,11 @@
 // edge (both phones time it from game.at, so it flows across the gap).
 // Then each phone shows its half of the closing words and its own ticket,
 // and the sign-off spans both.
-import { Round } from './base.js?v=2612030806';
-import { clamp, ease } from '../stage.js?v=2612030806';
-import { Particles } from '../juice.js?v=2612030806';
-import { gl } from '../gl.js?v=2612030806';
-import { asset } from '../config.js?v=2612030806';
+import { Round } from './base.js?v=2612030822';
+import { clamp, ease } from '../stage.js?v=2612030822';
+import { Particles } from '../juice.js?v=2612030822';
+import { gl } from '../gl.js?v=2612030822';
+import { asset } from '../config.js?v=2612030822';
 
 const N = 12;                              // bulbs across both phones
 const bulbX = i => 30 + i * 60;            // world x, 0..720
@@ -73,12 +73,15 @@ export class Finale extends Round {
         <p class="t-body"></p>
         <span class="t-for">For Ivy &amp; AJ</span>
       </div>
+      <p class="t-plus paper" hidden><span class="t-kicker">Plus</span><span class="t-plus-text"></span></p>
       <p class="fin-sign"></p>
       <div class="fin-actions">
         <button class="btn small" data-a="again">Back to the start</button>
       </div>`;
     el.querySelector('.t-title').textContent = t.title;
     el.querySelector('.t-body').textContent = t.body;
+    const plus = T['plus_' + me];          // one more line under the ticket, when the copy has one
+    if (plus) { el.querySelector('.t-plus').hidden = false; el.querySelector('.t-plus-text').textContent = plus; }
     el.querySelector('.fin-sign').textContent = me === 'ivy' ? T.sign_ivy : T.sign_aj;
     el.querySelector('[data-a=again]').onclick = () => {
       this.ctx.fx.play('tap');

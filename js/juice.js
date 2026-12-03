@@ -1,7 +1,7 @@
 // Small visual effects: a pooled particle system, a screen shake and a scale
 // punch. Everything draws in board units, so call draw(g) while the board
 // transform is set. Effects only; nothing here changes how a round plays.
-import { fx } from './fx.js?v=2612030806';
+import { fx } from './fx.js?v=2612030822';
 
 const PAPER = ['#F08FAA', '#8CCFF2', '#F4C76B', '#FBF7EE', '#2E7A5E'];
 const WARM = ['#FFF3C4', '#F4C76B', '#FFE08A', '#FBF7EE'];
@@ -13,6 +13,17 @@ const blank = () => ({
   on: false, kind: '', x: 0, y: 0, vx: 0, vy: 0, rot: 0, vr: 0, ph: 0,
   age: 0, life: 1, size: 3, grow: 0, col: '#fff', g: 0, drag: 0, sway: 0, a: 1,
 });
+
+let PUFF = null;
+function puff() {
+  if (!PUFF) {
+    PUFF = document.createElement('canvas'); PUFF.width = PUFF.height = 64;
+    const c = PUFF.getContext('2d'), gr = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(250,252,252,0.95)'); gr.addColorStop(0.45, 'rgba(250,252,252,0.4)'); gr.addColorStop(1, 'rgba(250,252,252,0)');
+    c.fillStyle = gr; c.fillRect(0, 0, 64, 64);
+  }
+  return PUFF;
+}
 
 export class Particles {
   constructor(max = 300) {
@@ -143,6 +154,8 @@ export class Particles {
         g.lineTo(p.x + d * s, p.y - c * s); g.lineTo(p.x + c * s * 0.28, p.y + d * s * 0.28);
         g.closePath();
         g.fill();
+      } else if (p.kind === 'steam') {
+        const r = p.size * 2.3; g.drawImage(puff(), p.x - r, p.y - r, r * 2, r * 2);     // a soft puff, not a disc
       } else if (p.kind === 'ring') {
         g.strokeStyle = p.col; g.lineWidth = 2.5 * (1 - k) + 0.5;
         g.beginPath(); g.arc(p.x, p.y, p.size, 0, TAU); g.stroke();

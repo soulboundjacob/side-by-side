@@ -384,6 +384,16 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .t-title { margin: 6px 0 8px; font: 600 25px/1.12 var(--title); color: var(--ink); }
 .t-body { margin: 0; font: 500 15.5px/1.48 var(--body); color: #3b4a45; }
 .t-for { display: block; margin-top: 12px; padding-top: 10px; border-top: 1.5px dashed rgba(29, 43, 39, .25); font: 750 13px var(--body); letter-spacing: .08em; color: var(--c); }
+.t-plus {
+  position: relative; margin: -4px 0 0; padding: 11px 22px; border-radius: 14px; --c: var(--ivy-deep);
+  display: flex; gap: 10px; align-items: baseline; font: 600 16px/1.3 var(--body); color: var(--ink);
+  opacity: 0; transform: translateY(30px); transition: opacity .8s .5s, transform 1s var(--ease) .5s;
+}
+.t-plus[hidden] { display: none; }
+.t-plus .t-kicker { flex: none; }
+.finale.aj .t-plus { --c: var(--aj-deep); }
+.finale.ticket-in .t-plus { opacity: 1; transform: rotate(.5deg); }
+.finale.aj.ticket-in .t-plus { transform: rotate(-.5deg); }
 .fin-sign { margin: 0; font: 600 21px/1.2 var(--title); opacity: 0; transition: opacity 1.2s; text-shadow: 0 1px 10px rgba(6, 22, 17, .95), 0 0 3px rgba(6, 22, 17, .8); }   /* stays readable over the snowy scene */
 .finale.sign-in .fin-sign { opacity: 1; }
 .fin-actions { display: flex; gap: 10px; opacity: 0; pointer-events: none; transition: opacity .8s; }
@@ -391,7 +401,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .fin-actions .btn { flex: 0 0 auto; }            /* one button now: keep it compact, on the same side as the words */
 .finale.ivy .fin-actions { justify-content: flex-end; }
 @media (prefers-reduced-motion: reduce) {
-  .fin-words, .ticket, .fin-sign { transition-duration: .01s; }
+  .fin-words, .ticket, .t-plus, .fin-sign { transition-duration: .01s; transition-delay: 0s; }
 }
 
 /* title landscape: paper hills along the bottom, behind the menu */

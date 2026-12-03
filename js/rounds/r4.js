@@ -11,11 +11,11 @@
 //
 // r4 state: n plated, turn (who cooks), flares done, fire 1 while flaring,
 //           toss { id, s, t0, from }, res { id, hit, x }, miss, won
-import { asset } from '../config.js?v=2612030806';
-import { Round } from './base.js?v=2612030806';
-import { gl } from '../gl.js?v=2612030806';
-import { clamp, ease } from '../stage.js?v=2612030806';
-import { Particles } from '../juice.js?v=2612030806';
+import { asset } from '../config.js?v=2612030822';
+import { Round } from './base.js?v=2612030822';
+import { gl } from '../gl.js?v=2612030822';
+import { clamp, ease } from '../stage.js?v=2612030822';
+import { Particles } from '../juice.js?v=2612030822';
 
 const PAN_Y = 492, PAN_HALF = 48, FLIGHT = 1.3, APEX = 250;
 const G = 8 * APEX / (FLIGHT * FLIGHT), VY = G * FLIGHT / 2;
@@ -23,7 +23,9 @@ const COOK_S = 2.0;
 const SLOTS = [70, 180, 290];
 const SHELF_Y = 128, LAMP_Y = 53, COOK_X = 180, FLARE_DX = 55;
 const BITE_R = 0.267;          // half the height of the piece, in model units
-const TONES = { shell: [0xa9b4ba, 0xff8a5b], belly: [0xc6ced2, 0xfbe3d2], tail: [0x70808a, 0xe5482b] };   // raw, cooked
+const TONES = { shell: [0xf7a583, 0xf4703a], belly: [0xfbe6d8, 0xfbe9dc], tail: [0xee7c5c, 0xe2452a], sear: [0xf7a583, 0x7a3f1c] };   // just on the grill, done
+const CAM_D = 28, CAM_LIFT = 10.8, LANE = 1.2;   // the camera looks down across the counter; LANE is how far out from the wall the toss happens
+const WARM = [[292, 0.4], [188, 0.38], [428, 0.4], [532, 0.38]];   // food keeping warm at the back of the plate (board x, depth)
 
 const U3 = 0.01, KTEX = {};
 let KPROPS = null;
@@ -285,7 +287,7 @@ export class R4 extends Round {
     if (!KPROPS) {
       const take = n => { const o = root.getObjectByName(n); if (o) o.removeFromParent(); return o; };
       KPROPS = {};
-      for (const n of ['bowl', 'tool', 'bite', 'plate', 'lid', 'volcano', 'lantern']) KPROPS[n] = take(n);
+      for (const n of ['bowl', 'tool', 'bite', 'plate', 'lid', 'volcano', 'lantern', 'flame']) KPROPS[n] = take(n);
     }
     sc.add(gl.shadows(root)); sc.background = new T.Color(0x14100d);
     sc.add(new T.HemisphereLight(0xfff0d8, 0x5a4a3c, 1.9));
@@ -325,21 +327,31 @@ export class R4 extends Round {
       const lamp = own(KPROPS.lantern); lamp.position.set(x, ly, 0.26);
       const paper = []; lamp.traverse(q => { if (q.isMesh && q.material.name === 'lantern') paper.push(q.material); });
       const letter = new T.Mesh(new T.PlaneGeometry(0.36, 0.36), new T.MeshBasicMaterial({ map: await tex('choc_' + word[i]), transparent: true, depthWrite: false }));
-      letter.position.set(x, ly, 0.26 + 0.265); sc.add(letter);
+      sc.add(letter);
       const glow = new T.Sprite(new T.SpriteMaterial({ map: halo, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
       glow.position.set(x, ly, 0.2); glow.scale.set(1.5, 1.5, 1); sc.add(glow);
-      G.plates.push({ i, x, bite, letter, paper, glow });
+      G.plates.push({ i, x, ly, bite, letter, paper, glow });
     }
-    G.fire = new T.Mesh(new T.PlaneGeometry(0.9, 0.8), new T.MeshBasicMaterial({ map: await tex('r4_fire'), transparent: true, depthWrite: false }));
-    sc.add(G.fire);
+    G.fire = own(KPROPS.flame); bright(G.fire, false);
+    G.fireLight = new T.PointLight(0xff8a3a, 0, 4.5, 1.6); sc.add(G.fireLight);
+    G.fireGlow = new T.Sprite(new T.SpriteMaterial({ map: halo, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.32 })); sc.add(G.fireGlow);
+    const over = new T.PointLight(0xffe2b8, 7, 9, 1.4); over.position.set(cx, -5.05 + 2.4, 1.7); sc.add(over);   // a lamp over the plate: a sheen on the steel
+    G.aim = new T.Vector3();
     this.g3 = G;
+  }
+
+  // Where a point of the 3D scene (board x, board y, depth) lands on the 2D board, through view3d's camera.
+  onBoard(x, y, z) {
+    const st = this.ctx.stage, cxb = this.ox + (st.W / 2 - st.ox) / st.s, cyb = (st.H / 2 - st.oy) / st.s;
+    const k = CAM_D / (CAM_D - z), up = CAM_LIFT / U3;
+    return { x: cxb + (x - cxb) * k, y: cyb - up + (y - cyb + up) * k };
   }
 
   // How hard the flames are being smothered, 0..1 (the lid coming down, or breath on the mic).
   smother() { return clamp(Math.max(this.lid / 1.1, this.blow / 0.8), 0, 1); }
 
   view3d(dt, s) {
-    const G = this.g3, st = this.ctx.stage, D = 16, lift = 2.4, top = -5.05, z = 0.62;   // everything rides mid-plate: clear of the back lip and the counter's edge
+    const G = this.g3, st = this.ctx.stage, D = CAM_D, lift = CAM_LIFT, top = -5.05, z = LANE;   // the toss rides the clear lane across the plate
     const cxb = this.ox + (st.W / 2 - st.ox) / st.s, cyb = (st.H / 2 - st.oy) / st.s;
     G.cam.fov = 2 * Math.atan(st.H / st.s * U3 / 2 / D) * 180 / Math.PI;
     G.cam.position.set(cxb * U3, -cyb * U3 + lift, D);
@@ -369,16 +381,23 @@ export class R4 extends Round {
       pl.bite.visible = on; pl.letter.visible = on;
       pl.bite.position.set(pl.x - 0.1, -1.43 + 0.125 + BITE_R * 0.62 + (1 - ease.out(a)) * 0.3, 0.26);
       pl.letter.material.opacity = a; pl.glow.material.opacity = a * 0.5;
+      // the letter sits on the side of the lantern that faces the camera
+      G.aim.set(G.cam.position.x - pl.x, G.cam.position.y - pl.ly, G.cam.position.z - 0.26).normalize();
+      pl.letter.position.set(pl.x, pl.ly, 0.26).addScaledVector(G.aim, 0.266); pl.letter.lookAt(G.cam.position);
       for (const m of pl.paper) m.emissiveIntensity = 0.03 + a * 0.95;
     }
     // a flare-up: a stack pops up beside the cook's spot and burns until it is smothered
     const fire = !!this.st.fire && s.cookingHere, vx = kx + FLARE_DX * U3;
     this.volc = clamp(this.volc + ((fire ? 1 : 0) - this.volc) * Math.min(1, dt * 9), 0, 1);
     G.volc.visible = this.volc > 0.03; G.volc.position.set(vx, top + 0.01, z); G.volc.scale.setScalar(Math.max(0.001, ease.out(this.volc)));
-    G.fire.visible = fire;
+    const now = performance.now(), sm = 1 - 0.7 * this.smother();
+    G.fire.visible = G.fireGlow.visible = fire; G.fireLight.intensity = fire ? (2.4 + Math.sin(now / 53) * 0.6) * sm : 0;
     if (fire) {
-      const w = (1 + Math.sin(performance.now() / 70) * 0.08) * (0.85 - 0.6 * this.smother());
-      G.fire.scale.set(w, w, 1); G.fire.position.set(vx, top + 0.26 + 0.34 * w, z + 0.05);
+      G.fire.position.set(vx, top + 0.01 + 0.26 * ease.out(this.volc), z);
+      G.fire.scale.set(sm * (1 + Math.sin(now / 61) * 0.07), sm * (1.3 + Math.sin(now / 83) * 0.16 + Math.sin(now / 37) * 0.07), sm);
+      G.fire.rotation.z = Math.sin(now / 140) * 0.07;
+      G.fireLight.position.set(vx, top + 0.75, z + 0.45);
+      G.fireGlow.position.set(vx, top + 0.55, z - 0.1); G.fireGlow.scale.setScalar(1.7 * sm);
     }
     G.lid.visible = fire && (this.lid > 0 || !!this.lidDown);
     G.lid.position.set(vx, top + 0.012 + (1 - clamp(this.lid / 0.25, 0, 1)) * 0.5, z);
@@ -431,16 +450,21 @@ export class R4 extends Round {
     const panY = PAN_Y + dip;
     // steam while it cooks; sparks and a puff around a flare-up
     const fireHere = cookingHere && !!this.st.fire;
+    const at = (x, y, z = LANE) => live ? this.onBoard(x, y, z) : { x, y };     // effects drawn in 2D follow the 3D camera
     if (cookingHere && !fireHere && this.cook > 0.2) {
       this.steamAcc += dt * 6;
-      while (this.steamAcc >= 1) { this.steamAcc -= 1; this.fxp.emit({ x: kx, y: PAN_Y - 20, n: 1, kind: 'steam', w: 22, h: 3 }); }
+      while (this.steamAcc >= 1) { this.steamAcc -= 1; this.fxp.emit({ ...at(kx, PAN_Y - 20), n: 1, kind: 'steam', w: 22, h: 3 }); }
+    }
+    if (live && !this.ctx.fx.reduced) {                                              // the food at the back of the plate steams gently
+      this.warmAcc = (this.warmAcc || 0) + dt * 2.2;
+      while (this.warmAcc >= 1) { this.warmAcc -= 1; const w = WARM[Math.floor(Math.random() * WARM.length)]; this.fxp.emit({ ...at(w[0], PAN_Y - 4, w[1]), n: 1, kind: 'steam', w: 30, h: 3 }); }
     }
     if (fireHere) {
-      if (!this.wasFire) this.fxp.emit({ x: vx, y: PAN_Y - 44, n: 16, kind: 'spark', w: 22, h: 14 });
+      if (!this.wasFire) this.fxp.emit({ ...at(vx, PAN_Y - 44), n: 16, kind: 'spark', w: 22, h: 14 });
       this.sparkAcc += dt * 12;
-      while (this.sparkAcc >= 1) { this.sparkAcc -= 1; this.fxp.emit({ x: vx, y: PAN_Y - 52, n: 1, kind: 'spark', w: 20, h: 12, angle: -Math.PI / 2, cone: 1.4, size: 0.8 }); }
+      while (this.sparkAcc >= 1) { this.sparkAcc -= 1; this.fxp.emit({ ...at(vx, PAN_Y - 52), n: 1, kind: 'spark', w: 20, h: 12, angle: -Math.PI / 2, cone: 1.4, size: 0.8 }); }
     } else if (this.wasFire && cookingHere && !this.st.fire) {
-      this.fxp.emit({ x: vx, y: PAN_Y - 40, n: 10, kind: 'snow', w: 22, h: 8, angle: -Math.PI / 2, cone: 1.8, size: 1.3 });
+      this.fxp.emit({ ...at(vx, PAN_Y - 40), n: 10, kind: 'snow', w: 22, h: 8, angle: -Math.PI / 2, cone: 1.8, size: 1.3 });
     }
     this.wasFire = fireHere;
     if (!live) {
@@ -463,7 +487,8 @@ export class R4 extends Round {
       // cooking ring
       const k = clamp(this.cook / COOK_S, 0, 1);
       g.strokeStyle = k < 1 ? 'rgba(244,199,107,0.85)' : 'rgba(140,220,160,0.95)'; g.lineWidth = 5; g.lineCap = 'round';
-      g.beginPath(); g.arc(kx, PAN_Y - 84, 16, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.stroke();
+      const c = at(kx, PAN_Y - 74);
+      g.beginPath(); g.arc(c.x, c.y, 16, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.stroke();
     }
     if (this.sizzle) this.sizzle.set(cookingHere && !this.st.fire ? 0.5 : this.cooking() ? 0 : 0.12);
 
@@ -472,7 +497,8 @@ export class R4 extends Round {
       const p = this.posAt(f, this.ctx.now());
       if (p.k > 0 && p.k < FLIGHT + 0.6) {
         if (this.ctx.answers && f.from !== this.role && p.k < FLIGHT) {
-          g.fillStyle = 'rgba(244,199,107,0.5)'; g.beginPath(); g.ellipse(f.x1, PAN_Y + 4, 30, 6, 0, 0, 7); g.fill();
+          const m = at(f.x1, PAN_Y + 12);
+          g.fillStyle = 'rgba(244,199,107,0.5)'; g.beginPath(); g.ellipse(m.x, m.y, 30, 6, 0, 0, 7); g.fill();
         }
         if (!live) {
           g.fillStyle = 'rgba(0,0,0,0.18)';
