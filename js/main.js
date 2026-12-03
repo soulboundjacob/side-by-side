@@ -5,13 +5,13 @@
 //   -> 'clue' (clue card, both tap Next) -> next round's 'intro'.
 // Round 5 is the finale. Phase changes run in transactions, so when both
 // phones try at once exactly one change lands.
-import { TEXT } from './vault.js?v=2612021857';
-import { NAMES, OTHER, CODE_LETTERS, ROUNDS, FINALE } from './config.js?v=2612021857';
-import { sensors, mic, keepAwake } from './sensors.js?v=2612021857';
-import { fx } from './fx.js?v=2612021857';
-import { stage, layout, art } from './stage.js?v=2612021857';
-import { snow } from './snow.js?v=2612021857';
-import { makeRound } from './rounds/index.js?v=2612021857';
+import { TEXT } from './vault.js?v=2612021906';
+import { NAMES, OTHER, CODE_LETTERS, ROUNDS, FINALE } from './config.js?v=2612021906';
+import { sensors, mic, keepAwake } from './sensors.js?v=2612021906';
+import { fx } from './fx.js?v=2612021906';
+import { stage, layout, art } from './stage.js?v=2612021906';
+import { snow } from './snow.js?v=2612021906';
+import { makeRound } from './rounds/index.js?v=2612021906';
 
 const $ = id => document.getElementById(id);
 const DEV = new URLSearchParams(location.search).has('dev');
@@ -35,7 +35,7 @@ async function boot() {
   snow.init($('snow'));
   requestAnimationFrame(loop);
   try {
-    ({ net } = await import('./net.js?v=2612021857'));
+    ({ net } = await import('./net.js?v=2612021906'));
   } catch (e) {
     console.error(e);
     $('boot-msg').textContent = "Couldn't reach the game server. Check your connection, then reload.";

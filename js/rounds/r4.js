@@ -10,15 +10,19 @@
 //
 // r4 state: n plated, turn (who cooks), flares done, fire 1 while flaring,
 //           toss { id, s, t0, from }, res { id, hit, x }, miss, won
-import { Round } from './base.js?v=2612021857';
-import { clamp, ease } from '../stage.js?v=2612021857';
-import { Particles } from '../juice.js?v=2612021857';
+import { Round } from './base.js?v=2612021906';
+import { gl } from '../gl.js?v=2612021906';
+import { clamp, ease } from '../stage.js?v=2612021906';
+import { Particles } from '../juice.js?v=2612021906';
 
 const PAN_Y = 492, PAN_HALF = 48, FLIGHT = 1.3, APEX = 250;
 const G = 8 * APEX / (FLIGHT * FLIGHT), VY = G * FLIGHT / 2;
 const COOK_S = 2.0;
 const SLOTS = [70, 180, 290];
 const SHELF_Y = 128;
+
+const U3 = 0.01, KTEX = {};
+let KPROPS = null;
 
 export class R4 extends Round {
   constructor(ctx) {
@@ -65,6 +69,9 @@ export class R4 extends Round {
       this.ctx.fx.load(['sizzle_loop', 'toss', 'flop', 'splat', 'flare', 'fire_loop', 'puff', 'plate',
         'letter1', 'letter2', 'letter3', 'letter4', 'letter5', 'letter6']),
     ]);
+    if (await gl.init()) {
+      try { await this.setup3d(await gl.load('kitchen')); } catch (e) { console.warn('kitchen model', e); this.g3 = null; }
+    }
   }
 
   introExtra(el) {
@@ -264,22 +271,101 @@ export class R4 extends Round {
   }
 
   // ---------------------------------------------------------------- drawing
+  // ---------------------------------------------------------------- live 3D
+  // The kitchen, pan, crêpe, plates and lid are Blender models (assets/models/
+  // kitchen.glb), one kitchen across both phones. The camera sits a little high
+  // and its projection is skewed so the back wall still matches the 2D board.
+  async setup3d(root) {
+    const T = gl.T, sc = new T.Scene(), art = this.ctx.art, loader = new T.TextureLoader();
+    if (!KPROPS) {
+      const take = n => { const o = root.getObjectByName(n); if (o) o.removeFromParent(); return o; };
+      KPROPS = { pan: take('pan'), crepe: take('crepe'), plate: take('plate'), lid: take('lid') };
+    }
+    sc.add(gl.shadows(root)); sc.background = new T.Color(0x1a1310);
+    sc.add(new T.HemisphereLight(0xfff4e2, 0x6a5848, 1.7));
+    const key = new T.DirectionalLight(0xffe8c8, 2.2), cx = (this.ox + 180) * U3;
+    key.position.set(cx - 2, 3.5, 9); key.target.position.set(cx, -3.4, 0); sc.add(key, key.target);
+    key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+    Object.assign(key.shadow.camera, { left: -4, right: 4, top: 5, bottom: -5, near: 1, far: 20 });
+    key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02;
+    const tex = async k => {
+      const m = art.meta[k]; if (!m) return null;
+      const base = await (KTEX[m.f] || (KTEX[m.f] = loader.loadAsync('assets/art/' + m.f)));
+      base.colorSpace = T.SRGBColorSpace;
+      if (!m.sw) return base;
+      const t = base.clone(); t.needsUpdate = true;
+      t.repeat.set(m.sw / base.image.width, m.sh / base.image.height);
+      t.offset.set(m.sx / base.image.width, 1 - (m.sy + m.sh) / base.image.height);
+      return t;
+    };
+    const own = o => { const c = gl.shadows(o.clone()); c.traverse(q => { if (q.isMesh) q.material = q.material.clone(); }); sc.add(c); return c; };
+    const G = { sc, cam: new T.PerspectiveCamera(30, 1, 0.5, 60), pan: own(KPROPS.pan), cook: own(KPROPS.crepe), fly: own(KPROPS.crepe), lid: own(KPROPS.lid), plates: [] };
+    const word = this.ctx.text.word;
+    for (let k = 0; k < 3; k++) {
+      const i = (this.role === 'ivy' ? 0 : 3) + k, x = (this.ox + SLOTS[k]) * U3;
+      const plate = own(KPROPS.plate); plate.position.set(x, -1.43, 0.26);
+      const crepe = own(KPROPS.crepe); crepe.scale.setScalar(0.9);
+      const letter = new T.Mesh(new T.PlaneGeometry(0.4, 0.4), new T.MeshBasicMaterial({ map: await tex('choc_' + word[i]), transparent: true }));
+      letter.position.set(x, -0.98, 0.3); sc.add(letter);
+      G.plates.push({ i, x, crepe, letter });
+    }
+    G.fire = new T.Mesh(new T.PlaneGeometry(0.9, 0.8), new T.MeshBasicMaterial({ map: await tex('r4_fire'), transparent: true, depthWrite: false }));
+    sc.add(G.fire);
+    G.raw = new T.Color(0xf1dca8); G.done = new T.Color(0xe2a85c);
+    this.g3 = G;
+  }
+
+  view3d(dt, s) {
+    const G = this.g3, st = this.ctx.stage, D = 16, lift = 2.4, stove = -5.05, z = 0.45;
+    const cxb = this.ox + (st.W / 2 - st.ox) / st.s, cyb = (st.H / 2 - st.oy) / st.s;
+    G.cam.fov = 2 * Math.atan(st.H / st.s * U3 / 2 / D) * 180 / Math.PI;
+    G.cam.position.set(cxb * U3, -cyb * U3 + lift, D);
+    const f = 1 / Math.tan(G.cam.fov * Math.PI / 360);
+    const py = stove + 0.01 - s.dip * U3;
+    G.pan.position.set(s.px * U3, py, z);
+    // the crêpe cooking in this pan
+    const k = clamp(this.cook / COOK_S, 0, 1);
+    const hop = this.hop > 0 ? Math.sin((0.5 - this.hop) / 0.5 * Math.PI) * 0.4 : 0;
+    G.cook.visible = s.cookingHere;
+    G.cook.position.set(s.px * U3, py + 0.02 + hop, z);
+    G.cook.traverse(q => { if (q.isMesh) q.material.color.lerpColors(G.raw, G.done, k); });
+    // the crêpe in the air
+    const fl = this.flight, p = fl ? this.posAt(fl, this.ctx.now()) : null;
+    G.fly.visible = !!p && p.k > 0 && p.k < FLIGHT + 0.6;
+    if (G.fly.visible) { G.fly.position.set(p.x * U3, -(p.y + 22) * U3, z); G.fly.rotation.z = -p.rot; }
+    // plates on the pass
+    for (const pl of G.plates) {
+      const on = pl.i < this.st.n, t0 = this.plateAnim[pl.i];
+      const a = on ? (t0 ? clamp((performance.now() - t0) / 700, 0, 1) : 1) : 0;
+      pl.crepe.visible = on; pl.letter.visible = on;
+      pl.crepe.position.set(pl.x, -1.43 + 0.03 + (1 - ease.out(a)) * 0.3, 0.26);
+      pl.letter.material.opacity = a;
+    }
+    const fire = !!this.st.fire && s.cookingHere;
+    G.fire.visible = fire;
+    if (fire) { const w = 1 + Math.sin(performance.now() / 70) * 0.08; G.fire.scale.set(w, w, 1); G.fire.position.set(s.px * U3, py + 0.42, z + 0.05); }
+    G.lid.visible = fire && (this.lid > 0 || this.lidDown);
+    G.lid.position.set(s.px * U3, py + 0.07, z);
+    gl.render(G.sc, G.cam, st, 0, 0, [0, -f * lift / D]);
+  }
+
   draw(dt) {
     const { stage, art } = this.ctx;
     const g = stage.g;
     stage.fit(52, 96);
-    stage.clear('#2a1f1a');
+    const live = !!this.g3;
+    if (live) stage.clear(); else stage.clear('#2a1f1a');
     stage.board();
     const v = stage.view();
-    g.fillStyle = '#3b2a22'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
+    if (!live) { g.fillStyle = '#3b2a22'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
     g.save(); g.translate(-this.ox, 0);
     const key = 'r4_kitchen_' + this.role;
-    if (art.has(key)) art.draw(g, key, this.ox + 180, 320, { w: 360, h: 640 });
+    if (live) { /* the 3D scene draws the kitchen */ } else if (art.has(key)) art.draw(g, key, this.ox + 180, 320, { w: 360, h: 640 });
     else this.drawStandIn(g);
 
     // plates on the pass: Ivy shows 1-3, AJ 4-6
     const word = this.ctx.text.word;
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < (live ? 0 : 3); k++) {
       const i = (this.role === 'ivy' ? 0 : 3) + k;
       const x = this.ox + SLOTS[k];
       art.draw(g, 'r4_plate', x, SHELF_Y, { w: 92, h: 30, ph: '#f4efe4' });
@@ -320,13 +406,13 @@ export class R4 extends Round {
     if (cookingHere) {
       const k = clamp(this.cook / COOK_S, 0, 1);
       const hopY = this.hop > 0 ? -Math.sin((0.5 - this.hop) / 0.5 * Math.PI) * 40 : 0;
-      art.draw(g, k < 1 ? 'r4_crepe_raw' : 'r4_crepe', px, PAN_Y - 15 + hopY, { w: 90, h: 16, alpha: 0.5 + k * 0.5, ph: k < 1 ? '#f1dca8' : '#e2a85c' });
+      if (!live) art.draw(g, k < 1 ? 'r4_crepe_raw' : 'r4_crepe', px, PAN_Y - 15 + hopY, { w: 90, h: 16, alpha: 0.5 + k * 0.5, ph: k < 1 ? '#f1dca8' : '#e2a85c' });
     }
-    art.draw(g, 'r4_pan', px, panY, { w: 138, h: 39, ax: 0.42, ph: '#2d2d33' });
+    if (!live) art.draw(g, 'r4_pan', px, panY, { w: 138, h: 39, ax: 0.42, ph: '#2d2d33' });
     if (this.st.fire && cookingHere) {
       const fl = 1 + Math.sin(performance.now() / 70) * 0.08;
-      art.draw(g, 'r4_fire', px, PAN_Y - 30, { w: 90 * fl, h: 80 * fl, ay: 0.9, ph: 'rgba(255,140,40,0.7)' });
-      if (this.lid > 0 || this.lidDown) art.draw(g, 'r4_lid', px, PAN_Y - 30, { w: 104, h: 40, ph: '#9aa3ad' });
+      if (!live) art.draw(g, 'r4_fire', px, PAN_Y - 30, { w: 90 * fl, h: 80 * fl, ay: 0.9, ph: 'rgba(255,140,40,0.7)' });
+      if (!live && (this.lid > 0 || this.lidDown)) art.draw(g, 'r4_lid', px, PAN_Y - 30, { w: 104, h: 40, ph: '#9aa3ad' });
     }
     if (cookingHere && !this.st.fire) {
       // cooking ring
@@ -344,11 +430,14 @@ export class R4 extends Round {
         if (this.ctx.answers && f.from !== this.role && p.k < FLIGHT) {
           g.fillStyle = 'rgba(244,199,107,0.5)'; g.beginPath(); g.ellipse(f.x1, PAN_Y + 4, 30, 6, 0, 0, 7); g.fill();
         }
+        if (!live) {
         g.fillStyle = 'rgba(0,0,0,0.18)';
         g.beginPath(); g.ellipse(p.x, PAN_Y + 40, 30 * (0.5 + p.y / PAN_Y * 0.5), 5, 0, 0, 7); g.fill();
         art.draw(g, 'r4_crepe', p.x, p.y, { w: 90, h: 18, rot: p.rot, ph: '#e2a85c' });
+        }
       }
     }
+    if (live) this.view3d(dt, { px, cookingHere, dip });
     this.fxp.update(dt);
     this.fxp.draw(g);
     g.restore();

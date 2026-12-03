@@ -9,12 +9,12 @@
 //
 // r3 state: got { l0..l8 }, cp (last lamp), owner, won
 // live/<owner> { x, y, vx, vy }    ev/<sender> { k: 'ball', x, y, vx, vy }
-import { Round } from './base.js?v=2612021857';
-import { gl } from '../gl.js?v=2612021857';
-import { Track, clamp } from '../stage.js?v=2612021857';
-import { RENDER_DELAY } from '../config.js?v=2612021857';
-import { PARK, half } from './park.js?v=2612021857';
-import { Particles } from '../juice.js?v=2612021857';
+import { Round } from './base.js?v=2612021906';
+import { gl } from '../gl.js?v=2612021906';
+import { Track, clamp } from '../stage.js?v=2612021906';
+import { RENDER_DELAY } from '../config.js?v=2612021906';
+import { PARK, half } from './park.js?v=2612021906';
+import { Particles } from '../juice.js?v=2612021906';
 
 const R = PARK.ball;
 const STEP = 1 / 120;
