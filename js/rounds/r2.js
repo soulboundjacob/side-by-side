@@ -13,11 +13,11 @@
 //   won  server time the last letter showed
 // live/aj  { x, y, h, v }  machine (h is unwrapped heading, radians)
 // live/ivy { g, b }        pedals
-import { Round } from './base.js?v=2612022028';
-import { gl } from '../gl.js?v=2612022028';
-import { Track, clamp } from '../stage.js?v=2612022028';
-import { RENDER_DELAY } from '../config.js?v=2612022028';
-import { Particles } from '../juice.js?v=2612022028';
+import { Round } from './base.js?v=2612022044';
+import { gl } from '../gl.js?v=2612022044';
+import { Track, clamp } from '../stage.js?v=2612022044';
+import { RENDER_DELAY } from '../config.js?v=2612022044';
+import { Particles } from '../juice.js?v=2612022044';
 
 const FIELD = { x0: 22, y0: 64, x1: 338, y1: 616, r: 78 };
 const CELL = 8, GW = 45, GH = 80;
@@ -312,11 +312,11 @@ export class R2 extends Round {
       if (art.has('frost_' + w[i])) {
         g.save();
         if (a < 0.3 && !this.ctx.answers) {
-          // under the scuffed ice: a soft smudge you can find, not a letter you can read
-          g.globalAlpha = a * 0.45;
-          for (const [dx, dy] of [[-6, -4], [6, -3], [-4, 6], [5, 5], [0, 0], [-7, 1], [7, 0]]) {
-            art.draw(g, 'frost_' + w[i], x + dx, y + dy, { w: 92, h: 92 });
-          }
+          // under the scuffed ice: a shapeless dark patch that says "something is under here".
+          // Never the letter's own shape: the word must not be readable until it is cleared.
+          const sm = g.createRadialGradient(x, y, 4, x, y, 44);
+          sm.addColorStop(0, 'rgba(46,92,128,0.22)'); sm.addColorStop(0.6, 'rgba(46,92,128,0.12)'); sm.addColorStop(1, 'rgba(46,92,128,0)');
+          g.fillStyle = sm; g.beginPath(); g.ellipse(x, y, 44, 40, 0, 0, 7); g.fill();
         } else {
           g.globalAlpha = a;
           art.draw(g, 'frost_' + w[i], x, y, { w: 84, h: 84 });
@@ -343,17 +343,25 @@ export class R2 extends Round {
     const cv = document.createElement('canvas'); cv.width = 720; cv.height = 1280;
     this.iceG = cv.getContext('2d'); this.iceG.scale(2, 2);
     const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
-    const ice = new T.Mesh(new T.PlaneGeometry(3.6, 6.4), new T.MeshStandardMaterial({ map: tex, roughness: 0.32, metalness: 0.0 }));
+    const ice = new T.Mesh(new T.PlaneGeometry(3.6, 6.4), new T.MeshStandardMaterial({ map: tex, roughness: 0.32, metalness: 0.0, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.5 }));
     ice.rotation.x = -Math.PI / 2; ice.position.set(1.8, 0.002, 3.2); ice.receiveShadow = true; sc.add(ice);
     const machine = gl.shadows(MACHINE.clone()); sc.add(machine);
-    sc.add(new T.HemisphereLight(0xbfd0ea, 0x1a2a22, 0.85));
-    const moon = new T.DirectionalLight(0xe6eeff, 1.5);
+    sc.add(new T.HemisphereLight(0x5f86e8, 0x0c1430, 0.19));         // a clear winter night: blue snow, warm lamps
+    const moon = new T.DirectionalLight(0x8fb0ff, 0.32);
     moon.position.set(1.0, 9, 2.4); moon.target.position.set(1.8, 0, 3.2); sc.add(moon, moon.target);
     moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
     Object.assign(moon.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -4.5, near: 1, far: 16 });
     moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.02;
-    for (const [x, y] of [[8, 40], [352, 40], [8, 600], [352, 600]]) {
-      const p = new T.PointLight(0xffd9a0, 5, 5, 1.6); p.position.set(x * 0.01, 0.75, y * 0.01); sc.add(p);
+    // globe lamps: warm light on the snow and ice, and a soft halo round each globe
+    const hc = document.createElement('canvas'); hc.width = hc.height = 64;
+    const hg = hc.getContext('2d'), gr = hg.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,230,170,0.9)'); gr.addColorStop(0.25, 'rgba(255,208,130,0.35)'); gr.addColorStop(1, 'rgba(255,190,100,0)');
+    hg.fillStyle = gr; hg.fillRect(0, 0, 64, 64);
+    const ht = new T.CanvasTexture(hc); ht.colorSpace = T.SRGBColorSpace;
+    for (const [x, y] of [[8, 40], [352, 40], [2, 320], [358, 320], [8, 600], [352, 600]]) {
+      const p = new T.PointLight(0xffc98a, 1.3, 4.5, 1.9); p.position.set(x * 0.01, 0.8, y * 0.01); sc.add(p);
+      const h = new T.Sprite(new T.SpriteMaterial({ map: ht, blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
+      h.position.set(x * 0.01, 0.72, y * 0.01); h.scale.setScalar(0.4); h.material.opacity = 0.75; sc.add(h);
     }
     const cam = new T.PerspectiveCamera(30, 1, 0.5, 40); cam.up.set(0, 0, -1);
     this.g3 = { sc, cam, tex, machine };

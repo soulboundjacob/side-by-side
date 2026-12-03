@@ -10,11 +10,11 @@
 //
 // r4 state: n plated, turn (who cooks), flares done, fire 1 while flaring,
 //           toss { id, s, t0, from }, res { id, hit, x }, miss, won
-import { asset } from '../config.js?v=2612022028';
-import { Round } from './base.js?v=2612022028';
-import { gl } from '../gl.js?v=2612022028';
-import { clamp, ease } from '../stage.js?v=2612022028';
-import { Particles } from '../juice.js?v=2612022028';
+import { asset } from '../config.js?v=2612022044';
+import { Round } from './base.js?v=2612022044';
+import { gl } from '../gl.js?v=2612022044';
+import { clamp, ease } from '../stage.js?v=2612022044';
+import { Particles } from '../juice.js?v=2612022044';
 
 const PAN_Y = 492, PAN_HALF = 48, FLIGHT = 1.3, APEX = 250;
 const G = 8 * APEX / (FLIGHT * FLIGHT), VY = G * FLIGHT / 2;

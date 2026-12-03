@@ -3,9 +3,9 @@
 // edge (both phones time it from game.at, so it flows across the gap).
 // Then each phone shows its half of the closing words and its own ticket,
 // and the sign-off spans both.
-import { Round } from './base.js?v=2612022028';
-import { clamp, ease } from '../stage.js?v=2612022028';
-import { Particles } from '../juice.js?v=2612022028';
+import { Round } from './base.js?v=2612022044';
+import { clamp, ease } from '../stage.js?v=2612022044';
+import { Particles } from '../juice.js?v=2612022044';
 
 const N = 12;                              // bulbs across both phones
 const bulbX = i => 30 + i * 60;            // world x, 0..720
@@ -68,13 +68,11 @@ export class Finale extends Round {
       </div>
       <p class="fin-sign"></p>
       <div class="fin-actions">
-        <button class="btn small" data-a="save">Save my ticket</button>
         <button class="btn small" data-a="again">Back to the start</button>
       </div>`;
     el.querySelector('.t-title').textContent = t.title;
     el.querySelector('.t-body').textContent = t.body;
     el.querySelector('.fin-sign').textContent = me === 'ivy' ? T.sign_ivy : T.sign_aj;
-    el.querySelector('[data-a=save]').onclick = () => this.save();
     el.querySelector('[data-a=again]').onclick = () => {
       this.ctx.fx.play('tap');
       this.ctx.net.goToRound(1);
@@ -154,47 +152,5 @@ export class Finale extends Round {
     }
     this.confetti.draw(g);
     g.restore();
-  }
-
-  async save() {
-    this.ctx.fx.play('tap');
-    const T = this.ctx.text, me = this.role, t = T['ticket_' + me];
-    const W = 1080, H = 1350, cv = document.createElement('canvas');
-    cv.width = W; cv.height = H;
-    const g = cv.getContext('2d');
-    g.fillStyle = '#0E3428'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#FBF7EE';
-    g.beginPath(); g.roundRect(90, 220, W - 180, H - 420, 40); g.fill();
-    g.fillStyle = me === 'ivy' ? '#C24F74' : '#3F8FD0';
-    g.font = '700 34px Figtree, sans-serif'; g.textAlign = 'center';
-    g.fillText((me === 'ivy' ? 'ADMIT TWO' : 'TABLE FOR TWO'), W / 2, 330);
-    g.fillStyle = '#1D2B27';
-    g.font = '600 64px Fraunces, Georgia, serif';
-    this.wrap(g, t.title, W / 2, 430, W - 300, 74);
-    g.font = '500 40px Figtree, sans-serif'; g.fillStyle = '#3b4a45';
-    this.wrap(g, t.body, W / 2, 610, W - 300, 56);
-    g.fillStyle = '#EEF6F8'; g.font = '600 58px Fraunces, Georgia, serif';
-    g.fillText(me === 'ivy' ? T.ivy : T.aj, W / 2, 140);
-    g.font = '500 38px Figtree, sans-serif';
-    g.fillText(me === 'ivy' ? T.sign_ivy : T.sign_aj, W / 2, H - 90);
-    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
-    const file = new File([blob], 'ticket.png', { type: 'image/png' });
-    try {
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
-    } catch { /* cancelled */ }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'ticket.png'; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  }
-
-  wrap(g, text, x, y, maxW, lh) {
-    const words = text.split(' ');
-    let line = '';
-    for (const w of words) {
-      const test = line ? line + ' ' + w : w;
-      if (g.measureText(test).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; }
-      else line = test;
-    }
-    if (line) g.fillText(line, x, y);
   }
 }
