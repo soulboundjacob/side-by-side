@@ -11,7 +11,7 @@
 // Each phone writes only its own seat, its own live/ev node and the round
 // progress it is responsible for. Phase changes go through transactions so
 // both phones can try at once and exactly one wins.
-import { FIREBASE, SDK, CODE_LETTERS, CODE_RE, LIVE_HZ, OTHER } from './config.js?v=2612021821';
+import { FIREBASE, SDK, CODE_LETTERS, CODE_RE, LIVE_HZ, OTHER } from './config.js?v=2612021847';
 
 const { initializeApp } = await import(`${SDK}/firebase-app.js`);
 const RTDB = await import(`${SDK}/firebase-database.js`);

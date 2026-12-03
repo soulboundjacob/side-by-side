@@ -399,3 +399,5 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   position: absolute; z-index: 0; left: 50%; bottom: 0; transform: translateX(-50%);
   width: max(100%, 520px); max-width: none; height: auto; pointer-events: none;
 }
+
+#gl { position: absolute; inset: 0; z-index: 1; display: none; pointer-events: none; }

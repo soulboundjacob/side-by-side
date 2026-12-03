@@ -1,0 +1,70 @@
+// Live 3D layer (three.js). Every model is built in Blender and exported as a
+// GLB into assets/models/; this file only loads and renders them. The 2D stage
+// canvas sits on top, cleared transparent, for overlays and the HUD.
+// (No import of the stage here: callers pass it in, so this file never ends up
+// with a second copy of that module under a different cache-busting URL.)
+
+let T = null, loader = null, tmp = null;
+
+export const gl = {
+  ok: false, cv: null, r: null, T: null, cache: new Map(), ready: null,
+
+  init() {
+    if (this.ready) return this.ready;
+    this.ready = (async () => {
+      try {
+        T = await import('./vendor/three.module.js?v=2612021847');
+        const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=2612021847');
+        loader = new GLTFLoader(); tmp = new T.Vector3(); this.T = T;
+        this.cv = document.getElementById('gl');
+        this.r = new T.WebGLRenderer({ canvas: this.cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
+        this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFShadowMap;
+        this.r.outputColorSpace = T.SRGBColorSpace;
+        this.r.toneMapping = T.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.05;
+        this.ok = true;
+      } catch (e) { console.warn('3D unavailable, using pictures', e); this.ok = false; }
+      return this.ok;
+    })();
+    return this.ready;
+  },
+
+  load(name) {
+    if (!this.cache.has(name)) {
+      this.cache.set(name, loader.loadAsync(`assets/models/${name}.glb`).then(g => g.scene));
+    }
+    return this.cache.get(name);
+  },
+
+  // Meshes cast and receive shadows unless their name says otherwise.
+  shadows(root) {
+    root.traverse(o => { if (o.isMesh) { o.castShadow = !/^noshadow/.test(o.name); o.receiveShadow = true; } });
+    return root;
+  },
+
+  size(st) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (this.w !== st.W || this.h !== st.H || this.dpr !== dpr) {
+      this.w = st.W; this.h = st.H; this.dpr = dpr;
+      this.r.setPixelRatio(dpr); this.r.setSize(st.W, st.H, false);
+      this.cv.style.width = st.W + 'px'; this.cv.style.height = st.H + 'px';
+    }
+  },
+
+  // top/bottom: px kept clear for the HUD and controls; the view centre shifts to suit.
+  render(scene, cam, st, top = 0, bottom = 0) {
+    this.size(st);
+    cam.aspect = st.W / st.H;
+    cam.setViewOffset(st.W, st.H, 0, -(top - bottom) / 2, st.W, st.H);
+    cam.updateProjectionMatrix();
+    this.cv.style.display = 'block';
+    this.r.render(scene, cam);
+  },
+
+  hide() { if (this.cv) this.cv.style.display = 'none'; },
+
+  // World point -> CSS px on screen (after the last render's camera settings).
+  project(cam, x, y, z) {
+    tmp.set(x, y, z).project(cam);
+    return [(tmp.x + 1) / 2 * this.w, (1 - tmp.y) / 2 * this.h];
+  },
+};

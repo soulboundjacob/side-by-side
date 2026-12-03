@@ -9,11 +9,12 @@
 //
 // r3 state: got { l0..l8 }, cp (last lamp), owner, won
 // live/<owner> { x, y, vx, vy }    ev/<sender> { k: 'ball', x, y, vx, vy }
-import { Round } from './base.js?v=2612021821';
-import { Track, clamp } from '../stage.js?v=2612021821';
-import { RENDER_DELAY } from '../config.js?v=2612021821';
-import { PARK, half } from './park.js?v=2612021821';
-import { Particles } from '../juice.js?v=2612021821';
+import { Round } from './base.js?v=2612021847';
+import { gl } from '../gl.js?v=2612021847';
+import { Track, clamp } from '../stage.js?v=2612021847';
+import { RENDER_DELAY } from '../config.js?v=2612021847';
+import { PARK, half } from './park.js?v=2612021847';
+import { Particles } from '../juice.js?v=2612021847';
 
 const R = PARK.ball;
 const STEP = 1 / 120;
@@ -37,6 +38,9 @@ function applyH(h, x, y) {
   const w = h[6] * x + h[7] * y + 1;
   return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w];
 }
+
+const U3 = 0.01;
+let PROPS = null;
 
 export class R3 extends Round {
   constructor(ctx) {
@@ -66,6 +70,9 @@ export class R3 extends Round {
 
   async load() {
     this.m3d = await fetch('assets/art/maze3d.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
+    if (await gl.init()) {
+      try { this.setup3d(await gl.load('maze')); } catch (e) { console.warn('maze model', e); this.g3 = null; }
+    }
     await Promise.all([
       this.ctx.art.load(['r3_ivy', 'r3_aj', 'r3_ball', 'r3_gate', 'r3_lamp', 'r3_lamp_on', 'tile_slot', 'tile_*']),
       this.ctx.fx.load(['roll_loop', 'knock1', 'knock2', 'knock3', 'knock4', 'splash', 'lamp', 'whoosh', 'hole', 'gate',
@@ -290,32 +297,107 @@ export class R3 extends Round {
     return { P, rx, ry, rw, rh, sc };
   }
 
+  // ---------------------------------------------------------------- live 3D
+  // The board model comes from Blender (assets/models/maze.glb). Each phone looks
+  // down at its own half; the board leans with the phone. Physics is unchanged.
+  setup3d(root) {
+    const T = gl.T, sc = new T.Scene(), grp = new T.Group(), inner = new T.Group();
+    const cx = (this.ox + 180) * U3, cz = 3.2;
+    grp.position.set(cx, 0, cz); inner.position.set(-cx, 0, -cz); grp.add(inner); sc.add(grp);
+    if (!PROPS) {
+      const take = n => { const o = root.getObjectByName(n); if (o) o.removeFromParent(); return o; };
+      PROPS = { ball: take('ball'), lamp: take('lamp'), head: take('lamphead'), tile: take('tile'), gate: take('gate') };
+      const glass = root.getObjectByName('noshadow_glass');
+      if (glass) { glass.material.transparent = true; glass.material.opacity = 0.35; }
+    }
+    inner.add(gl.shadows(root));
+    sc.add(new T.HemisphereLight(0xdfeaf2, 0x6b5a48, 0.95));
+    const sun = new T.DirectionalLight(0xfff0dc, 2.7);
+    sun.position.set(cx - 3, 6, cz - 2.5); sun.target.position.set(cx, 0, cz); sc.add(sun, sun.target);
+    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -3.4, right: 3.4, top: 4.4, bottom: -4.4, near: 1, far: 16 });
+    sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+    const ball = gl.shadows(PROPS.ball.clone()); inner.add(ball);
+    const heads = PARK.lamps.map(l => {
+      const post = gl.shadows(PROPS.lamp.clone()), head = PROPS.head.clone();
+      head.material = head.material.clone();
+      const g = new T.Group(); g.add(post, head); g.position.set(l.x * U3, 0, l.y * U3); inner.add(g);
+      return head;
+    });
+    const word = this.ctx.text.word;
+    const tiles = PARK.letters.map((l, i) => {
+      const t = new T.Group(); t.add(gl.shadows(PROPS.tile.clone()));
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+      const c = cv.getContext('2d');
+      c.font = '700 96px Fraunces, Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = '#5a3a1e'; c.fillText(word[i], 64, 70);
+      const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
+      const face = new T.Mesh(new T.PlaneGeometry(0.22, 0.22), new T.MeshBasicMaterial({ map: tex, transparent: true }));
+      face.rotation.x = -Math.PI / 2; face.position.y = 0.052; t.add(face);
+      t.position.set(l.x * U3, 0, l.y * U3); inner.add(t);
+      return t;
+    });
+    const gate = gl.shadows(PROPS.gate.clone());
+    gate.position.set((PARK.gate[0] + PARK.gate[2]) / 2 * U3, 0, (PARK.gate[1] + PARK.gate[3]) / 2 * U3); inner.add(gate);
+    this.g3 = { sc, grp, inner, cam: new T.PerspectiveCamera(32, 1, 0.1, 60), ball, heads, tiles, gate, v: new T.Vector3(), cx, cz };
+  }
+
+  view3d(dt) {
+    const G = this.g3, st = this.ctx.stage, top = 96, bottom = 18;
+    const fov = 32 * Math.PI / 180, lean = 0.5, aspect = st.W / st.H;
+    const d = Math.max(1.8 * 1.08 / (Math.tan(fov / 2) * aspect),
+      (3.2 * Math.cos(lean) + 0.45) / (Math.tan(fov / 2) * (st.H - top - bottom) / st.H));
+    G.cam.position.set(G.cx, d * Math.cos(lean), G.cz + d * Math.sin(lean)); G.cam.lookAt(G.cx, 0, G.cz);
+    const t = this.tilt(), k = Math.min(1, dt * 8), still = this.ctx.fx.reduced ? 0 : 0.32;
+    G.grp.rotation.x += (clamp(t.y, -0.5, 0.5) * still - G.grp.rotation.x) * k;
+    G.grp.rotation.z += (-clamp(t.x, -0.5, 0.5) * still - G.grp.rotation.z) * k;
+    const b = this.ballNow();
+    const sinking = this.sink ? (performance.now() - this.sink) / 600 : 0;
+    G.ball.visible = !!b && sinking < 1;
+    if (b) {
+      G.ball.position.set(b.x * U3, R * U3 - sinking * 0.3, b.y * U3);
+      G.ball.rotation.x += (b.vy || 0) * dt / R; G.ball.rotation.z -= (b.vx || 0) * dt / R;
+    }
+    G.heads.forEach((h, i) => {
+      const on = i <= this.st.cp;
+      h.material.emissive.setHex(on ? 0xf6c56a : 0x000000); h.material.emissiveIntensity = on ? 1.8 : 0;
+      h.material.color.setHex(on ? 0xfff0c8 : 0x8a9590);
+    });
+    G.tiles.forEach((tile, i) => { tile.visible = !this.st.got['l' + i]; });
+    const gateK = this.gotAll() ? clamp((performance.now() - (this.gateOpen || 0)) / 700, 0, 1) : 0;
+    G.gate.position.y = -gateK * 0.24; G.gate.visible = gateK < 1;
+    gl.render(G.sc, G.cam, st, top, bottom);
+    const P = (x, y) => { G.v.set(x * U3, 0, y * U3); G.inner.localToWorld(G.v); return gl.project(G.cam, G.v.x, G.v.y, G.v.z); };
+    return { P };
+  }
+
   draw(dt) {
     const { stage, art } = this.ctx;
     const g = stage.g;
     stage.fit(96, 18);
-    stage.clear('#3b2618');
-    const L3 = this.layout3d();
+    const live = !!this.g3;
+    if (live) stage.clear(); else stage.clear('#3b2618');
+    const L3 = live ? this.view3d(dt) : this.layout3d();
     const key = this.role === 'ivy' ? 'r3_ivy' : 'r3_aj';
-    if (!L3 || !art.has(key)) { this.drawFlat(g, dt); return; }
+    if (!L3 || (!live && !art.has(key))) { this.drawFlat(g, dt); return; }
     stage.screen();
     const { P } = L3;
     const S = (x, y) => { const a = P(x, y), b = P(x + 1, y), c = P(x, y + 1); return [Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(c[0] - a[0], c[1] - a[1])]; };
-    art.draw(g, key, L3.rx + L3.rw / 2, L3.ry + L3.rh / 2, { w: L3.rw, h: L3.rh });
+    if (!live) art.draw(g, key, L3.rx + L3.rw / 2, L3.ry + L3.rh / 2, { w: L3.rw, h: L3.rh });
     const mine = x => half(x) === this.role;
     for (const [i, l] of PARK.lamps.entries()) {
-      if (!mine(l.x)) continue;
+      if (live || !mine(l.x)) continue;
       const [x, y] = P(l.x, l.y), [sx, sy] = S(l.x, l.y);
       art.draw(g, i <= this.st.cp ? 'r3_lamp_on' : 'r3_lamp', x, y, { w: 22 * sx, h: 22 * sy });
     }
     const word = this.ctx.text.word;
     PARK.letters.forEach((l, i) => {
-      if (this.st.got['l' + i] || !mine(l.x)) return;
+      if (live || this.st.got['l' + i] || !mine(l.x)) return;
       const [x, y] = P(l.x, l.y), [sx, sy] = S(l.x, l.y);
       art.draw(g, 'tile_' + word[i], x, y - 6 * sy, { w: 30 * sx, h: 30 * sx });
     });
     const gateK = this.gotAll() ? clamp((performance.now() - (this.gateOpen || 0)) / 700, 0, 1) : 0;
-    if (this.role === 'aj' && gateK < 1) {
+    if (!live && this.role === 'aj' && gateK < 1) {
       const [x0, y0, x1, y1] = PARK.gate;
       const [x, y] = P((x0 + x1) / 2, (y0 + y1) / 2), [sx, sy] = S((x0 + x1) / 2, (y0 + y1) / 2);
       g.save(); g.globalAlpha = 1 - gateK;
@@ -339,7 +421,7 @@ export class R3 extends Round {
     }
     // the ball, a sphere: same size both ways; shadow lies on the board
     const b = this.ballNow();
-    if (b && !(this.sink && this.mine && performance.now() - this.sink > 500)) {
+    if (!live && b && !(this.sink && this.mine && performance.now() - this.sink > 500)) {
       const sc = this.sink ? Math.max(0.3, 1 - (performance.now() - this.sink) / 600) : 1;
       const [x, y] = P(b.x, b.y), [sx, sy] = S(b.x, b.y);
       g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.ellipse(x + 3 * sx, y + 2 * sy, R * sx * sc, R * sy * sc, 0, 0, 7); g.fill();
