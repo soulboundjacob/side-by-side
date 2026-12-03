@@ -11,11 +11,11 @@
 // Each phone writes only its own seat, its own live/ev node and the round
 // progress it is responsible for. Phase changes go through transactions so
 // both phones can try at once and exactly one wins.
-import { FIREBASE, SDK, CODE_LETTERS, CODE_RE, LIVE_HZ, OTHER } from './config.js?v=2612031115';
+import { FIREBASE, SDK, CODE_LETTERS, CODE_RE, LIVE_HZ, OTHER } from './config.js?v=2612031122';
 
 const { initializeApp } = await import(`${SDK}/firebase-app.js`);
 const RTDB = await import(`${SDK}/firebase-database.js`);
-const { getDatabase, ref, get, set, update, remove, onValue, onDisconnect, runTransaction, serverTimestamp, push } = RTDB;
+const { getDatabase, ref, get, set, update, remove, onValue, onDisconnect, runTransaction, serverTimestamp } = RTDB;
 
 const app = initializeApp(FIREBASE);
 const db = getDatabase(app);
@@ -56,8 +56,6 @@ export const net = {
   on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   now() { return Date.now() + this.offset; },
   saved() { return { code: store.get('room'), role: store.get('role') }; },
-  // A tester's note (write-only in the rules; nobody can read them back from the site).
-  feedback(obj) { return push(ref(db, 'feedback'), obj); },
   pref(k, v) { if (v === undefined) return store.get('pref.' + k); store.set('pref.' + k, v); return v; },
   forget() { store.set('room', null); store.set('role', null); },
   path(p = '') { return `rooms/${this.code}${p ? '/' + p : ''}`; },

@@ -5,15 +5,15 @@
 //   -> 'clue' (clue card, both tap Next) -> next round's 'intro'.
 // Round 5 is the finale. Phase changes run in transactions, so when both
 // phones try at once exactly one change lands.
-import { TEXT } from './vault.js?v=2612031115';
-import { NAMES, OTHER, CODE_LETTERS, ROUNDS, FINALE, asset } from './config.js?v=2612031115';
-import { sensors, mic, keepAwake } from './sensors.js?v=2612031115';
-import { fx } from './fx.js?v=2612031115';
-import { stage, layout, art } from './stage.js?v=2612031115';
-import { snow } from './snow.js?v=2612031115';
-import { makeRound } from './rounds/index.js?v=2612031115';
-import { bot } from './bot.js?v=2612031115';
-import { gl } from './gl.js?v=2612031115';
+import { TEXT } from './vault.js?v=2612031122';
+import { NAMES, OTHER, CODE_LETTERS, ROUNDS, FINALE, asset } from './config.js?v=2612031122';
+import { sensors, mic, keepAwake } from './sensors.js?v=2612031122';
+import { fx } from './fx.js?v=2612031122';
+import { stage, layout, art } from './stage.js?v=2612031122';
+import { snow } from './snow.js?v=2612031122';
+import { makeRound } from './rounds/index.js?v=2612031122';
+import { bot } from './bot.js?v=2612031122';
+import { gl } from './gl.js?v=2612031122';
 
 const $ = id => document.getElementById(id);
 const QS = new URLSearchParams(location.search);
@@ -21,8 +21,6 @@ const DEV = QS.has('dev');
 const BOT = QS.get('bot');            // this page is the practice partner for that seat (hidden frame)
 const PRACTICE = QS.has('practice');  // open straight into a room with a practice partner
 const AUTOPLAY = QS.has('autoplay');
-// which kind of phone and browser a comment came from (no personal details)
-const DEVICE = (/iPhone|iPad|Android/.exec(navigator.userAgent) || ['other'])[0] + ' ' + (/CriOS|Chrome|Safari|Firefox/.exec(navigator.userAgent) || ['browser'])[0];  // self-test: this page plays its own seat too
 let net = null;
 
 const S = {
@@ -43,7 +41,7 @@ async function boot() {
   snow.init($('snow'));
   if (!BOT) requestAnimationFrame(loop);
   try {
-    ({ net } = await import('./net.js?v=2612031115'));
+    ({ net } = await import('./net.js?v=2612031122'));
   } catch (e) {
     console.error(e);
     $('boot-msg').textContent = "Couldn't reach the game server. Check your connection, then reload.";
@@ -59,7 +57,6 @@ async function boot() {
   fx.load(['tap', 'ready', 'join', 'tick', 'go', 'clue', 'hint', 'wait']);
 
   if (PRACTICE || DEV) net.pref('tester', '1');
-  $('fb-btn').hidden = !net.pref('tester');
   if (PRACTICE && !net.pref('practice')) net.forget();   // the practice link always starts its own room
   const saved = net.saved();
   if (saved.code && await net.roomExists(saved.code).catch(() => false)) {
@@ -254,29 +251,10 @@ function wire() {
   holdable($('title'), 2000, openTest);
   holdable($('hud-title'), 2000, openTest);
   $('t-close').onclick = tap(() => ($('o-test').hidden = true));
-  // tester comments: a note plus a small picture of the screen
-  $('fb-btn').onclick = tap(() => { S.wantShot = true; $('fb-text').value = ''; $('o-fb').hidden = false; setTimeout(() => $('fb-text').focus(), 50); });
   $('nx-btn').onclick = tap(async () => {
     const g = net && net.room.game;
     if (!g) return;
     await net.goToRound(g.round >= FINALE ? 1 : g.round + 1, { keepHints: true });
-  });
-  $('fb-cancel').onclick = tap(() => ($('o-fb').hidden = true));
-  $('fb-send').onclick = tap(async () => {
-    const text = $('fb-text').value.trim();
-    if (!text) { $('o-fb').hidden = true; return; }
-    const g = net.room.game || {};
-    $('fb-send').disabled = true;
-    try {
-      await net.feedback({
-        text, t: Math.round(net.now()), room: net.code || '', seat: net.role || '', round: g.round || 0, phase: g.phase || '',
-        screen: S.screen, practice: !!S.practice, motion: sensors.motion, ua: DEVICE,
-        size: `${innerWidth}x${innerHeight}@${window.devicePixelRatio || 1}`,
-        v: new URL(import.meta.url).searchParams.get('v') || 'dev', shot: S.shot || '',
-      });
-      $('o-fb').hidden = true; $('fb-text').blur(); toast('Comment sent.');
-    } catch (e) { console.error(e); toast("Couldn't send. Check the connection and try again."); }
-    $('fb-send').disabled = false;
   });
   $('t-partner').onclick = tap(() => {
     $('o-test').hidden = true;
@@ -580,7 +558,7 @@ function confirmBox(title, msg, yes) {
 
 function openTest() {
   fx.buzz(30);
-  net.pref('tester', '1'); $('fb-btn').hidden = false; render();
+  net.pref('tester', '1'); render();
   const g = net && net.room.game;
   $('t-info').textContent = net && net.code ? `Room ${net.code} · this phone: ${net.role ? NAMES[net.role] : 'no seat'}` : 'Not in a room yet.';
   const box = $('t-rounds');
@@ -658,24 +636,9 @@ function frame(t) {
     try { S.round.frame(dt, !!BOT); } catch (e) { console.error(e); }
   } else if (stage.g && !BOT) stage.clear();
   if (g && S.screen === 'game' && !BOT) countdown(g);
-  if (S.wantShot) { S.wantShot = false; S.shot = snap(); }
   if (S.partner) { try { S.partner.contentWindow.__pump?.(t); } catch { /* still loading */ } }
 }
 function loop(t) { frame(t); requestAnimationFrame(loop); }
-
-// A small picture of the game canvases, taken right after they were drawn.
-function snap() {
-  try {
-    const w = 360, h = Math.round(w * stage.H / stage.W), c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    const g = c.getContext('2d');
-    g.fillStyle = '#0A261E'; g.fillRect(0, 0, w, h);
-    const glc = $('gl');
-    if (glc && glc.style.display === 'block' && glc.width) g.drawImage(glc, 0, 0, w, h);
-    g.drawImage($('stage'), 0, 0, w, h);
-    return c.toDataURL('image/jpeg', 0.55);
-  } catch { return ''; }
-}
 
 function countdown(g) {
   const o = $('o-count');

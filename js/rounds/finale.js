@@ -3,11 +3,11 @@
 // edge (both phones time it from game.at, so it flows across the gap).
 // Then each phone shows its half of the closing words and its own ticket,
 // and the sign-off spans both.
-import { Round } from './base.js?v=2612031115';
-import { clamp, ease } from '../stage.js?v=2612031115';
-import { Particles } from '../juice.js?v=2612031115';
-import { gl } from '../gl.js?v=2612031115';
-import { asset } from '../config.js?v=2612031115';
+import { Round } from './base.js?v=2612031122';
+import { clamp, ease } from '../stage.js?v=2612031122';
+import { Particles } from '../juice.js?v=2612031122';
+import { gl } from '../gl.js?v=2612031122';
+import { asset } from '../config.js?v=2612031122';
 
 const N = 12;                              // bulbs across both phones
 const bulbX = i => 30 + i * 60;            // world x, 0..720
