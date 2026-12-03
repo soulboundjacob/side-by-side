@@ -9,10 +9,11 @@
 //   won   server time the last item went on                                      (AJ writes)
 // live/ivy { x, y, on }   the beam
 // live/aj  { x, y, i, d } AJ's finger, the item he carries (-1 for none), finger down
-import { Round } from './base.js?v=2612021847';
-import { Track, clamp, ease } from '../stage.js?v=2612021847';
-import { RENDER_DELAY } from '../config.js?v=2612021847';
-import { Particles, Punch, punchAbout } from '../juice.js?v=2612021847';
+import { Round } from './base.js?v=2612021853';
+import { gl } from '../gl.js?v=2612021853';
+import { Track, clamp, ease } from '../stage.js?v=2612021853';
+import { RENDER_DELAY } from '../config.js?v=2612021853';
+import { Particles, Punch, punchAbout } from '../juice.js?v=2612021853';
 
 // w, h: size as drawn; ay: where the peg sits in the sprite (0 = top)
 const ITEMS = [
@@ -29,6 +30,15 @@ const FLOOR_Y = 606;
 const FIG = { ivy: { x: 112, y: 588 }, aj: { x: 252, y: 588 } };
 const BEAM_R = 66;
 const COLORS = { ivy: '#F08FAA', aj: '#8CCFF2' };
+
+const U3 = 0.01, D3 = 12;
+const TEXC = {};
+// Put a cut-out where it should APPEAR at board (x, y) while sitting `dd` in front of the wall.
+function place(mesh, x, y, dd, scale = 1) {
+  const k = (D3 - dd) / D3;
+  mesh.position.set((180 + (x - 180) * k) * U3, -(320 + (y - 320) * k) * U3, dd);
+  mesh.scale.setScalar(k * scale);
+}
 
 export class R1 extends Round {
   constructor(ctx) {
@@ -67,6 +77,9 @@ export class R1 extends Round {
       this.ctx.art.load(keys),
       this.ctx.fx.load(['wind_loop', 'torch_on', 'torch_off', 'flicker', 'crank1', 'crank2', 'crank3', 'grab', 'drop', 'wear', 'nope', 'power_on']),
     ]);
+    if (await gl.init()) {
+      try { await this.setup3d(await gl.load('room')); } catch (e) { console.warn('room model', e); this.g3 = null; }
+    }
   }
 
   // ---------------------------------------------------------------- state
@@ -325,10 +338,115 @@ export class R1 extends Round {
   }
 
   // ---------------------------------------------------------------- drawing
+  // ---------------------------------------------------------------- live 3D
+  // The room is a Blender model (assets/models/room.glb); the dolls and gear are
+  // paper cut-outs standing in it. The flashlight is a real spotlight. The camera
+  // matches the 2D board mapping at the back wall, so touches still line up.
+  async setup3d(root) {
+    const T = gl.T, sc = new T.Scene(), art = this.ctx.art, loader = new T.TextureLoader();
+    sc.add(gl.shadows(root));
+    const tex = async key => {
+      const m = art.meta[key]; if (!m) return null;
+      const base = await (TEXC[m.f] || (TEXC[m.f] = loader.loadAsync('assets/art/' + m.f)));
+      base.colorSpace = T.SRGBColorSpace;
+      if (!m.sw) return base;
+      const t = base.clone(); t.needsUpdate = true;
+      t.repeat.set(m.sw / base.image.width, m.sh / base.image.height);
+      t.offset.set(m.sx / base.image.width, 1 - (m.sy + m.sh) / base.image.height);
+      return t;
+    };
+    const cut = async (key, w, h) => {
+      const map = await tex(key);
+      const mesh = new T.Mesh(new T.PlaneGeometry(w * U3, h * U3),
+        new T.MeshStandardMaterial({ map, alphaTest: 0.5, roughness: 0.95, side: T.DoubleSide }));
+      mesh.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map, alphaTest: 0.5 });
+      mesh.castShadow = true; mesh.receiveShadow = true; sc.add(mesh);
+      return mesh;
+    };
+    const G = { sc, cam: new T.PerspectiveCamera(30, 1, 0.5, 40), items: [], worn: {}, figs: {}, letters: [] };
+    for (const [i, t] of ITEMS.entries()) {
+      G.items[i] = await cut('r1_' + t.k, t.w, t.h);
+      G.worn[i] = await cut('r1_' + t.k + '_on', 96, 176);
+    }
+    for (const who of ['ivy', 'aj']) G.figs[who] = await cut('r1_fig_' + who, 96, 176);
+    const word = this.ctx.text.word, step = 33, x0 = 180 - (word.length - 1) * step / 2;
+    for (let k = 0; k < word.length; k++) {
+      if (word[k] === ' ') continue;
+      const m = await cut('paint_' + word[k], 40, 40);
+      m.castShadow = false; m.rotation.z = -((k * 37) % 7 - 3) * 0.02;
+      place(m, x0 + k * step, 222, 0.012);
+    }
+    G.amb = new T.AmbientLight(0x9fb4d8, 0.05); sc.add(G.amb);
+    G.moon = new T.PointLight(0x9db8e8, 1.6, 7, 1.6); G.moon.position.set(0.7, -0.9, 0.9); sc.add(G.moon);
+    G.lamp = new T.PointLight(0xffd9a0, 0, 16, 1.2); G.lamp.position.set(1.8, -1.6, 3.6); sc.add(G.lamp);
+    sc.background = new T.Color(0x0b0806);
+    root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.name === 'glow_#F6D58A') G.shade = m; });
+    G.spot = new T.SpotLight(0xffe6b8, 0, 30, 0.12, 0.5, 1.0); G.spot.position.set(1.8, -4.4, 7.5);
+    G.spot.castShadow = true; G.spot.shadow.mapSize.set(1024, 1024); G.spot.shadow.bias = -0.0006;
+    sc.add(G.spot, G.spot.target);
+    this.g3 = G;
+  }
+
+  view3d(dt) {
+    const G = this.g3, st = this.ctx.stage, T = gl.T;
+    // camera: the wall plane fills the same rectangle as the 2D board
+    const visH = st.H / st.s * U3;
+    G.cam.fov = 2 * Math.atan(visH / 2 / D3) * 180 / Math.PI;
+    const t = this.ctx.sensors.live() && !this.ctx.fx.reduced ? this.ctx.sensors.tilt() : { x: 0, y: 0 };
+    this.par = this.par || { x: 0, y: 0 };
+    this.par.x += (clamp(t.x * 0.9, -0.3, 0.3) - this.par.x) * Math.min(1, dt * 5);
+    this.par.y += (clamp(-t.y * 0.6, -0.2, 0.2) - this.par.y) * Math.min(1, dt * 5);
+    G.cam.position.set(1.8 + this.par.x, -3.2 + this.par.y, D3);
+    const f = 1 / Math.tan(G.cam.fov * Math.PI / 360), aspect = st.W / st.H;
+    // gear
+    const c = this.carriedNow();
+    for (const [i, it] of ITEMS.entries()) {
+      const w = this.item(i), mesh = G.items[i], worn = w === 'ivy' || w === 'aj';
+      mesh.visible = !worn; G.worn[i].visible = worn;
+      mesh.rotation.z = 0;
+      if (worn) { const fg = FIG[w]; place(G.worn[i], fg.x, fg.y - 88, 1.27); continue; }
+      if (c && c.i === i) { place(mesh, c.x, c.y, 0.7, 1.08); continue; }
+      if (w === 'h') { place(mesh, hookX(i), HOOK_Y + it.h * (0.5 - it.ay), 0.22); continue; }
+      const fall = this.falls.find(q => q.i === i);
+      let y = FLOOR_Y - 12, k = 1;
+      if (fall) {
+        fall.t += dt; k = Math.min(1, fall.t / 0.42);
+        y = fall.y0 + (FLOOR_Y - 12 - fall.y0) * ease.out(k) ** 0.6;
+        if (k >= 1) {
+          this.fxp.emit({ x: +w.slice(1), y: FLOOR_Y - 4, n: 7, kind: 'snow', w: 14, h: 2, angle: -Math.PI / 2, cone: 2.4, speed: 0.9 });
+          this.falls.splice(this.falls.indexOf(fall), 1);
+        }
+      }
+      place(mesh, +w.slice(1), y, 1.2); mesh.rotation.z = -k * (i % 2 ? 1.2 : -1.2);
+    }
+    for (const who of ['ivy', 'aj']) {
+      this.punch[who].update(dt);
+      place(G.figs[who], FIG[who].x, FIG[who].y - 88, 1.25);
+    }
+    // light: the beam, then the room lights when the round is won
+    const b = this.beamNow();
+    let on = b.on && !this.st.won;
+    if (this.flicker > 0) on = on && Math.random() < 0.5;
+    G.spot.intensity = on ? 95 : 0;
+    G.spot.target.position.set(b.x * U3, -b.y * U3, 0);
+    G.spot.angle = Math.atan(BEAM_R * 1.2 * U3 / G.spot.position.distanceTo(G.spot.target.position));
+    let lightsOn = this.ctx.answers ? 0.45 : 0;
+    if (this.st.won) {
+      const s = this.wonLocal ? (performance.now() - this.wonLocal) / 1000 : 9;
+      lightsOn = s < 0.25 ? 0.6 : s < 0.4 ? 0 : s < 0.55 ? 0.7 : s < 0.7 ? 0.1 : Math.min(1, (s - 0.7) / 1.1);
+    }
+    G.amb.intensity = 0.05 + lightsOn * 0.75; G.lamp.intensity = lightsOn * 26;
+    if (G.shade) G.shade.emissiveIntensity = lightsOn * 1.4;
+    gl.render(G.sc, G.cam, st, 0, 0, [-(f / aspect) * this.par.x / D3, -f * this.par.y / D3]);
+  }
+
   draw(dt) {
     const { stage, art } = this.ctx;
     const g = stage.g;
     stage.fit(0, 0);
+    const live = !!this.g3;
+    if (live) { stage.clear(); this.view3d(dt); stage.board(); }
+    if (!live) {
     stage.clear('#1a120c');
     stage.board();
     const v = stage.view();
@@ -381,6 +499,7 @@ export class R1 extends Round {
     }
 
     this.drawDark(g, dt);
+    }
     if (this.confettiAt && performance.now() >= this.confettiAt) {
       this.confettiAt = 0;
       this.fxp.emit({ x: 180, y: 150, n: 28, kind: 'paper', w: 150, h: 20, angle: -Math.PI / 2, cone: 1.6, speed: 0.8 });

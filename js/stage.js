@@ -1,5 +1,5 @@
 // The canvas, the app's rotation lock, and sprite drawing.
-import { BW, BH } from './config.js?v=2612021847';
+import { BW, BH } from './config.js?v=2612021853';
 
 // ------------------------------------------------------------------ rotation lock
 // iOS can't lock portrait. When the page turns to landscape (a steering turn,

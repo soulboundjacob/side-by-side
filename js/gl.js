@@ -13,8 +13,8 @@ export const gl = {
     if (this.ready) return this.ready;
     this.ready = (async () => {
       try {
-        T = await import('./vendor/three.module.js?v=2612021847');
-        const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=2612021847');
+        T = await import('./vendor/three.module.js?v=2612021853');
+        const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=2612021853');
         loader = new GLTFLoader(); tmp = new T.Vector3(); this.T = T;
         this.cv = document.getElementById('gl');
         this.r = new T.WebGLRenderer({ canvas: this.cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -51,11 +51,17 @@ export const gl = {
   },
 
   // top/bottom: px kept clear for the HUD and controls; the view centre shifts to suit.
-  render(scene, cam, st, top = 0, bottom = 0) {
+  // shift: optional [x, y] projection skew, so a camera that slides sideways keeps
+  // one plane of the scene fixed on screen (parallax without losing alignment).
+  render(scene, cam, st, top = 0, bottom = 0, shift = null) {
     this.size(st);
     cam.aspect = st.W / st.H;
     cam.setViewOffset(st.W, st.H, 0, -(top - bottom) / 2, st.W, st.H);
     cam.updateProjectionMatrix();
+    if (shift) {
+      cam.projectionMatrix.elements[8] += shift[0]; cam.projectionMatrix.elements[9] += shift[1];
+      cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    }
     this.cv.style.display = 'block';
     this.r.render(scene, cam);
   },
