@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap">
-<link rel="stylesheet" href="css/app.css?v=2612021943">
+<link rel="stylesheet" href="css/app.css?v=2612021950">
 </head>
 <body>
 <div id="app">
@@ -153,6 +153,20 @@
     </div>
     <div class="banner" id="o-net" hidden>Reconnecting…</div>
     <div class="toast" id="toast" hidden></div>
+    <button class="fb-btn" id="fb-btn" hidden aria-label="Comment">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4.5 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg>
+    </button>
+    <div class="sheet-wrap" id="o-fb" hidden>
+      <div class="card glass fb">
+        <h2 class="h2">Comment</h2>
+        <p class="sub">Sent with a picture of this screen.</p>
+        <textarea id="fb-text" rows="4" maxlength="1500" placeholder="What did you notice?"></textarea>
+        <div class="row">
+          <button class="btn" id="fb-cancel">Cancel</button>
+          <button class="btn primary" id="fb-send">Send</button>
+        </div>
+      </div>
+    </div>
 
     <div class="sheet-wrap" id="o-hint" hidden>
       <div class="note-card paper">
@@ -205,6 +219,6 @@
   </div>
 </div>
 <noscript>This game needs JavaScript.</noscript>
-<script type="module" src="js/main.js?v=2612021943"></script>
+<script type="module" src="js/main.js?v=2612021950"></script>
 </body>
 </html>

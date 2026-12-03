@@ -13,8 +13,8 @@ export const gl = {
     if (this.ready) return this.ready;
     this.ready = (async () => {
       try {
-        T = await import('./vendor/three.module.js?v=2612021943');
-        const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=2612021943');
+        T = await import('./vendor/three.module.js?v=2612021950');
+        const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=2612021950');
         loader = new GLTFLoader(); tmp = new T.Vector3(); this.T = T;
         this.cv = document.getElementById('gl');
         this.r = new T.WebGLRenderer({ canvas: this.cv, antialias: true, alpha: true, powerPreference: 'high-performance' });

@@ -2,6 +2,26 @@
   "rules": {
     ".read": false,
     ".write": false,
+    "feedback": {
+      "$id": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['text', 't'])",
+        "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 2000" },
+        "t": { ".validate": "newData.isNumber()" },
+        "room": { ".validate": "newData.isString() && newData.val().length <= 8" },
+        "seat": { ".validate": "newData.isString() && newData.val().length <= 8" },
+        "round": { ".validate": "newData.isNumber()" },
+        "phase": { ".validate": "newData.isString() && newData.val().length <= 12" },
+        "screen": { ".validate": "newData.isString() && newData.val().length <= 12" },
+        "practice": { ".validate": "newData.isBoolean()" },
+        "motion": { ".validate": "newData.isString() && newData.val().length <= 12" },
+        "ua": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "size": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "v": { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "shot": { ".validate": "newData.isString() && newData.val().length <= 400000" },
+        "$other": { ".validate": false }
+      }
+    },
     "rooms": {
       "$code": {
         ".read": "$code.matches(/^[CDFGHJKMNPRTVWX]{4}$/)",
