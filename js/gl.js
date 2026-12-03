@@ -13,8 +13,8 @@ export const gl = {
     if (this.ready) return this.ready;
     this.ready = (async () => {
       try {
-        T = await import('./vendor/three.module.js?v=2612021957');
-        const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=2612021957');
+        T = await import('./vendor/three.module.js?v=2612022019');
+        const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=2612022019');
         loader = new GLTFLoader(); tmp = new T.Vector3(); this.T = T;
         this.cv = document.getElementById('gl');
         this.r = new T.WebGLRenderer({ canvas: this.cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -30,7 +30,18 @@ export const gl = {
 
   load(name) {
     if (!this.cache.has(name)) {
-      this.cache.set(name, loader.loadAsync(`assets/models/${name}.glb`).then(g => g.scene));
+      this.cache.set(name, loader.loadAsync(`assets/models/${name}.glb`).then(g => {
+        // A textured material whose name ends in #RRGGBB is tinted with that colour
+        // (one white knit, paint or cloth texture serves every colour of it).
+        g.scene.traverse(o => {
+          if (!o.isMesh) return;
+          for (const m of [].concat(o.material)) {
+            const hex = /#([0-9a-f]{6})$/i.exec(m.name || '');
+            if (hex && m.map) m.color.set('#' + hex[1]);
+          }
+        });
+        return g.scene;
+      }));
     }
     return this.cache.get(name);
   },

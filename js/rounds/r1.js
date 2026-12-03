@@ -9,11 +9,11 @@
 //   won   server time the last item went on                                      (AJ writes)
 // live/ivy { x, y, on }   the beam
 // live/aj  { x, y, i, d } AJ's finger, the item he carries (-1 for none), finger down
-import { Round } from './base.js?v=2612021957';
-import { gl } from '../gl.js?v=2612021957';
-import { Track, clamp, ease } from '../stage.js?v=2612021957';
-import { RENDER_DELAY } from '../config.js?v=2612021957';
-import { Particles, Punch, punchAbout } from '../juice.js?v=2612021957';
+import { Round } from './base.js?v=2612022019';
+import { gl } from '../gl.js?v=2612022019';
+import { Track, clamp, ease } from '../stage.js?v=2612022019';
+import { RENDER_DELAY } from '../config.js?v=2612022019';
+import { Particles, Punch, punchAbout } from '../juice.js?v=2612022019';
 
 // w, h: size as drawn; ay: where the peg sits in the sprite (0 = top)
 const ITEMS = [
@@ -384,6 +384,19 @@ export class R1 extends Round {
     G.spot = new T.SpotLight(0xffe6b8, 0, 30, 0.12, 0.5, 1.0); G.spot.position.set(1.8, -4.4, 7.5);
     G.spot.castShadow = true; G.spot.shadow.mapSize.set(1024, 1024); G.spot.shadow.bias = -0.0006;
     sc.add(G.spot, G.spot.target);
+    // a soft halo on every garland bulb (same places the Blender swag puts them)
+    const hc = document.createElement('canvas'); hc.width = hc.height = 64;
+    const hg = hc.getContext('2d'), gr = hg.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,226,160,0.95)'); gr.addColorStop(0.22, 'rgba(255,205,120,0.38)'); gr.addColorStop(1, 'rgba(255,190,100,0)');
+    hg.fillStyle = gr; hg.fillRect(0, 0, 64, 64);
+    const ht = new T.CanvasTexture(hc); ht.colorSpace = T.SRGBColorSpace;
+    G.halos = [];
+    for (let k = 2; k < 61; k += 4) {
+      const x = -30 + 7 * k, y = 20 + 22 * Math.sin(Math.PI * (x + 20) / 400), kk = (D3 - 2.24) / D3;
+      const h = new T.Sprite(new T.SpriteMaterial({ map: ht, blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
+      h.position.set((180 + (x - 180) * kk) * U3, -(320 + (y - 320) * kk) * U3, 2.27); h.scale.setScalar(0.34);
+      sc.add(h); G.halos.push(h);
+    }
     this.g3 = G;
   }
 
@@ -435,7 +448,9 @@ export class R1 extends Round {
       const s = this.wonLocal ? (performance.now() - this.wonLocal) / 1000 : 9;
       lightsOn = s < 0.25 ? 0.6 : s < 0.4 ? 0 : s < 0.55 ? 0.7 : s < 0.7 ? 0.1 : Math.min(1, (s - 0.7) / 1.1);
     }
-    G.amb.intensity = 0.05 + lightsOn * 0.75; G.lamp.intensity = lightsOn * 26;
+    G.amb.intensity = 0.08 + lightsOn * 0.72; G.lamp.intensity = lightsOn * 26;
+    const now = performance.now() / 1000;
+    G.halos.forEach((h, i) => { h.material.opacity = 0.62 + 0.3 * Math.sin(now * 1.3 + i * 2.1) * Math.sin(now * 0.37 + i); });
     if (G.shade) G.shade.emissiveIntensity = lightsOn * 1.4;
     gl.render(G.sc, G.cam, st, 0, 0, [-(f / aspect) * this.par.x / D3, -f * this.par.y / D3]);
   }
@@ -445,7 +460,7 @@ export class R1 extends Round {
     const g = stage.g;
     stage.fit(0, 0);
     const live = !!this.g3;
-    if (live) { stage.clear(); this.view3d(dt); stage.board(); }
+    if (live) { stage.clear(); this.view3d(dt); stage.board(); this.drawAir(g, dt); }
     if (!live) {
     stage.clear('#1a120c');
     stage.board();
@@ -517,6 +532,34 @@ export class R1 extends Round {
         art.draw(g, 'glove', h.x, h.y + (h.i >= 0 ? 30 : 0), { w: 34, h: 34, alpha: 0.9, ph: 'rgba(140,207,242,0.75)' });
       }
     }
+  }
+
+  // Snow falling outside the window, and dust drifting through the beam.
+  drawAir(g, dt) {
+    if (this.ctx.fx.reduced) return;
+    const fl = this.flakes || (this.flakes = Array.from({ length: 22 }, () => ({ x: 33 + Math.random() * 72, y: 59 + Math.random() * 54, v: 5 + Math.random() * 7, r: 0.45 + Math.random() * 0.6, p: Math.random() * 7 })));
+    g.save(); g.fillStyle = 'rgba(232,240,255,0.85)';
+    for (const f of fl) {
+      f.y += f.v * dt; f.p += dt; f.x += Math.sin(f.p) * 2 * dt;
+      if (f.y > 113) { f.y = 59; f.x = 33 + Math.random() * 72; }
+      if ((f.x > 65.5 && f.x < 72.5) || (f.y > 84.5 && f.y < 90.5)) continue;   // behind the glazing bars
+      g.beginPath(); g.arc(f.x, f.y, f.r, 0, 7); g.fill();
+    }
+    g.restore();
+    const b = this.beamNow();
+    if (!b.on || this.st.won) return;
+    const ms = this.motes || (this.motes = Array.from({ length: 60 }, () => ({ x: Math.random() * 360, y: Math.random() * 640, vx: (Math.random() - 0.5) * 5, vy: -1.5 - Math.random() * 4, r: 0.45 + Math.random() * 0.8, p: Math.random() * 7 })));
+    g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#fff1cf';
+    for (const m of ms) {
+      m.p += dt * 0.8; m.x += (m.vx + Math.sin(m.p) * 3) * dt; m.y += m.vy * dt;
+      if (m.y < -10) { m.y = 650; m.x = Math.random() * 360; }
+      if (m.x < -10) m.x = 370; else if (m.x > 370) m.x = -10;
+      const d = Math.hypot(m.x - b.x, m.y - b.y) / (BEAM_R * 1.1);
+      if (d >= 1) continue;
+      g.globalAlpha = (1 - d * d) * 0.5 * (0.6 + 0.4 * Math.sin(m.p * 3));
+      g.beginPath(); g.arc(m.x, m.y, m.r, 0, 7); g.fill();
+    }
+    g.restore();
   }
 
   isCarried(i) {
