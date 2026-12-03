@@ -5,15 +5,15 @@
 //   -> 'clue' (clue card, both tap Next) -> next round's 'intro'.
 // Round 5 is the finale. Phase changes run in transactions, so when both
 // phones try at once exactly one change lands.
-import { TEXT } from './vault.js?v=2612031222';
-import { NAMES, OTHER, CODE_LETTERS, ROUNDS, FINALE, asset } from './config.js?v=2612031222';
-import { sensors, mic, keepAwake } from './sensors.js?v=2612031222';
-import { fx } from './fx.js?v=2612031222';
-import { stage, layout, art } from './stage.js?v=2612031222';
-import { snow } from './snow.js?v=2612031222';
-import { makeRound } from './rounds/index.js?v=2612031222';
-import { bot } from './bot.js?v=2612031222';
-import { gl } from './gl.js?v=2612031222';
+import { TEXT } from './vault.js?v=2612031251';
+import { NAMES, OTHER, CODE_LETTERS, ROUNDS, FINALE, asset } from './config.js?v=2612031251';
+import { sensors, mic, keepAwake } from './sensors.js?v=2612031251';
+import { fx } from './fx.js?v=2612031251';
+import { stage, layout, art } from './stage.js?v=2612031251';
+import { snow } from './snow.js?v=2612031251';
+import { makeRound } from './rounds/index.js?v=2612031251';
+import { bot } from './bot.js?v=2612031251';
+import { gl } from './gl.js?v=2612031251';
 
 const $ = id => document.getElementById(id);
 const QS = new URLSearchParams(location.search);
@@ -41,7 +41,7 @@ async function boot() {
   snow.init($('snow'));
   if (!BOT) requestAnimationFrame(loop);
   try {
-    ({ net } = await import('./net.js?v=2612031222'));
+    ({ net } = await import('./net.js?v=2612031251'));
   } catch (e) {
     console.error(e);
     $('boot-msg').textContent = "Couldn't reach the game server. Check your connection, then reload.";
@@ -242,24 +242,6 @@ function wire() {
   $('b-close-hint').onclick = tap(() => ($('o-hint').hidden = true));
   $('b-more-hint').onclick = tap(() => askHint());
   $('cf-no').onclick = tap(() => ($('o-confirm').hidden = true));
-
-  holdable($('title'), 2000, openTest);
-  holdable($('hud-title'), 2000, openTest);
-  $('t-close').onclick = tap(() => ($('o-test').hidden = true));
-  $('t-partner').onclick = tap(() => {
-    $('o-test').hidden = true;
-    if (S.practice) { dropPartner(); S.practice = false; net.pref('practice', null); toast('Practice partner off.'); return; }
-    S.practice = true; net.pref('practice', '1');
-    if (net.role) spawnPartner(); else if (!net.code) $('b-start').click();
-    toast('Practice partner on. It plays the other phone.', 3200);
-  });
-  $('t-answers').onclick = tap(async () => {
-    const g = net.room.game; if (!g) return;
-    await net.write('game/answers', !g.answers); openTest();
-  });
-  $('t-skip').onclick = tap(() => { $('o-test').hidden = true; finishRound(net.room.game?.round, { skipped: true }); });
-  $('t-reset').onclick = tap(async () => { $('o-test').hidden = true; await net.goToRound(1); });
-  $('t-forget').onclick = tap(async () => { $('o-test').hidden = true; await leave(); });
 
   document.addEventListener('pointerdown', () => { fx.unlock(); if (S.screen === 'game') keepAwake(); }, { passive: true });
 }
@@ -544,35 +526,6 @@ function confirmBox(title, msg, yes) {
   $('cf-title').textContent = title; $('cf-msg').textContent = msg;
   $('cf-yes').onclick = () => { fx.play('tap'); $('o-confirm').hidden = true; yes(); };
   $('o-confirm').hidden = false;
-}
-
-function openTest() {
-  fx.buzz(30);
-  const g = net && net.room.game;
-  $('t-info').textContent = net && net.code ? `Room ${net.code} · this phone: ${net.role ? NAMES[net.role] : 'no seat'}` : 'Not in a room yet.';
-  const box = $('t-rounds');
-  box.innerHTML = [1, 2, 3, 4, 5].map(r => `<button data-r="${r}">${r === 5 ? 'End' : r}</button>`).join('');
-  box.onclick = async e => {
-    const r = +e.target.dataset.r;
-    if (!r || !net || !net.code) return;
-    $('o-test').hidden = true;
-    await net.goToRound(r, { keepHints: true });
-  };
-  for (const id of ['t-rounds', 't-answers', 't-skip', 't-reset', 't-forget']) $(id).hidden = !(net && net.code && net.role);
-  $('t-partner').textContent = `Practice partner: ${S.practice ? 'on' : 'off'}`;
-  $('t-answers').textContent = `Show answers: ${g && g.answers ? 'on' : 'off'}`;
-  const t = sensors.tilt();
-  $('t-sense').textContent = `motion ${sensors.motion} · tilt ${t.x.toFixed(2)}, ${t.y.toFixed(2)} · wheel ${(sensors.wheel() * 57.3).toFixed(0)}°`;
-  $('o-test').hidden = false;
-}
-
-function holdable(el, ms, fn) {
-  let timer = null;
-  const start = () => { clearTimeout(timer); timer = setTimeout(() => { timer = null; fn(); }, ms); };
-  const stop = () => { clearTimeout(timer); timer = null; };
-  el.addEventListener('pointerdown', start);
-  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, stop);
-  el.addEventListener('contextmenu', e => e.preventDefault());
 }
 
 async function leave() {

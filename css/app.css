@@ -314,11 +314,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .note-card { width: min(90vw, 380px); border-radius: 18px; padding: 20px 20px 16px; transform: rotate(-1.2deg); animation: card-in .45s var(--ease) both; }
 .note-card ol { margin: 10px 0 16px; padding-left: 22px; font: 550 17px/1.45 var(--body); }
 .note-card li { margin: 6px 0; }
-.test h3 { margin: 6px 8px 2px; font: 600 20px var(--title); }
-.test .sub { text-align: left; margin: 0 8px 8px; font-size: 13px; }
-.grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 4px 6px 8px; }
-.grid5 button { height: 44px; border-radius: 12px; background: rgba(238, 246, 248, .1); font: 650 15px var(--body); }
-.test pre { margin: 4px 8px; font: 12px/1.35 ui-monospace, Menlo, monospace; color: var(--ice-dim); white-space: pre-wrap; }
 
 /* ---------------------------------------------------------------- round controls */
 .pedals { display: flex; gap: 12px; padding: 12px 14px calc(14px + var(--safe-b)); }
