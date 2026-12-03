@@ -1,4 +1,4 @@
-import { gl } from '../gl.js?v=2612021906';
+import { gl } from '../gl.js?v=2612021943';
 // What every round shares. A round is created when its intro card shows (so
 // its scene can sit behind the card), runs from game.at, and freezes under the
 // clue card when it ends.
@@ -29,7 +29,7 @@ export class Round {
 
   async load() {}
 
-  frame(dt) {
+  frame(dt, noDraw) {
     const g = this.g;
     if (g.phase === 'play' && !this.started && this.ctx.now() >= g.at - 30) {
       this.started = true;
@@ -38,7 +38,7 @@ export class Round {
       this.start?.();
     }
     if (this.running) { this.t += dt; this.update(dt); }
-    this.draw(dt);
+    if (!noDraw) this.draw(dt);
   }
 
   phase() {}

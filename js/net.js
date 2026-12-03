@@ -11,7 +11,7 @@
 // Each phone writes only its own seat, its own live/ev node and the round
 // progress it is responsible for. Phase changes go through transactions so
 // both phones can try at once and exactly one wins.
-import { FIREBASE, SDK, CODE_LETTERS, CODE_RE, LIVE_HZ, OTHER } from './config.js?v=2612021906';
+import { FIREBASE, SDK, CODE_LETTERS, CODE_RE, LIVE_HZ, OTHER } from './config.js?v=2612021943';
 
 const { initializeApp } = await import(`${SDK}/firebase-app.js`);
 const RTDB = await import(`${SDK}/firebase-database.js`);
@@ -22,11 +22,12 @@ const db = getDatabase(app);
 
 const store = (() => {
   // ?dev=1 keeps identity per tab so two tabs on one computer act as two phones.
-  const dev = new URLSearchParams(location.search).has('dev');
+  const qs = new URLSearchParams(location.search), dev = qs.has('dev');
+  const pre = qs.has('bot') ? 'sbs.bot.' : 'sbs.';     // the practice partner keeps its own identity
   const s = dev ? sessionStorage : localStorage;
   return {
-    get(k) { try { return s.getItem('sbs.' + k); } catch { return null; } },
-    set(k, v) { try { v == null ? s.removeItem('sbs.' + k) : s.setItem('sbs.' + k, v); } catch { /* private mode */ } },
+    get(k) { try { return s.getItem(pre + k); } catch { return null; } },
+    set(k, v) { try { v == null ? s.removeItem(pre + k) : s.setItem(pre + k, v); } catch { /* private mode */ } },
   };
 })();
 
@@ -55,6 +56,7 @@ export const net = {
   on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   now() { return Date.now() + this.offset; },
   saved() { return { code: store.get('room'), role: store.get('role') }; },
+  pref(k, v) { if (v === undefined) return store.get('pref.' + k); store.set('pref.' + k, v); return v; },
   forget() { store.set('room', null); store.set('role', null); },
   path(p = '') { return `rooms/${this.code}${p ? '/' + p : ''}`; },
   ref(p) { return ref(db, this.path(p)); },

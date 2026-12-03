@@ -5,16 +5,22 @@
 //   -> 'clue' (clue card, both tap Next) -> next round's 'intro'.
 // Round 5 is the finale. Phase changes run in transactions, so when both
 // phones try at once exactly one change lands.
-import { TEXT } from './vault.js?v=2612021906';
-import { NAMES, OTHER, CODE_LETTERS, ROUNDS, FINALE } from './config.js?v=2612021906';
-import { sensors, mic, keepAwake } from './sensors.js?v=2612021906';
-import { fx } from './fx.js?v=2612021906';
-import { stage, layout, art } from './stage.js?v=2612021906';
-import { snow } from './snow.js?v=2612021906';
-import { makeRound } from './rounds/index.js?v=2612021906';
+import { TEXT } from './vault.js?v=2612021943';
+import { NAMES, OTHER, CODE_LETTERS, ROUNDS, FINALE } from './config.js?v=2612021943';
+import { sensors, mic, keepAwake } from './sensors.js?v=2612021943';
+import { fx } from './fx.js?v=2612021943';
+import { stage, layout, art } from './stage.js?v=2612021943';
+import { snow } from './snow.js?v=2612021943';
+import { makeRound } from './rounds/index.js?v=2612021943';
+import { bot } from './bot.js?v=2612021943';
+import { gl } from './gl.js?v=2612021943';
 
 const $ = id => document.getElementById(id);
-const DEV = new URLSearchParams(location.search).has('dev');
+const QS = new URLSearchParams(location.search);
+const DEV = QS.has('dev');
+const BOT = QS.get('bot');            // this page is the practice partner for that seat (hidden frame)
+const PRACTICE = QS.has('practice');  // open straight into a room with a practice partner
+const AUTOPLAY = QS.has('autoplay');  // self-test: this page plays its own seat too
 let net = null;
 
 const S = {
@@ -33,21 +39,24 @@ const S = {
 async function boot() {
   stage.init($('stage'));
   snow.init($('snow'));
-  requestAnimationFrame(loop);
+  if (!BOT) requestAnimationFrame(loop);
   try {
-    ({ net } = await import('./net.js?v=2612021906'));
+    ({ net } = await import('./net.js?v=2612021943'));
   } catch (e) {
     console.error(e);
     $('boot-msg').textContent = "Couldn't reach the game server. Check your connection, then reload.";
     return;
   }
   net.on(onNet);
+  if (BOT) return bootPartner();
+  if (AUTOPLAY) bot.eager = true;
   wire();
   art.manifest().then(() => art.load(['fig_ivy', 'fig_aj', 'hero'])).then(() => {
     if (art.has('hero')) $('hero').innerHTML = `<img src="assets/art/${art.meta.hero.f}" alt="">`;
   });
   fx.load(['tap', 'ready', 'join', 'tick', 'go', 'clue', 'hint', 'wait']);
 
+  if (PRACTICE && !net.pref('practice')) net.forget();   // the practice link always starts its own room
   const saved = net.saved();
   if (saved.code && await net.roomExists(saved.code).catch(() => false)) {
     net.watchRoom(saved.code);
@@ -56,6 +65,7 @@ async function boot() {
       const st = net.seatState(saved.role);
       if (st !== 'taken' && await net.claim(saved.role, { force: true }).catch(() => false)) {
         S.set = true; S.resume = true;
+        if (net.pref('practice')) { S.practice = true; spawnPartner(); }
         go('game');
         return;
       }
@@ -64,8 +74,41 @@ async function boot() {
     return;
   }
   net.forget();
+  if (PRACTICE) {
+    try {
+      S.practice = true; net.pref('practice', '1');
+      net.watchRoom(await net.createRoom());
+      go('role');
+      return;
+    } catch (e) { console.error(e); }
+  }
   go('title');
 }
+
+// ------------------------------------------------------------------ practice partner
+// This page as the partner: no screen, no sound, on-screen-control inputs from bot.js.
+async function bootPartner() {
+  sensors.motion = 'none';
+  fx.load = async () => {}; art.load = async () => {}; gl.ready = Promise.resolve(false);
+  net.watchRoom(QS.get('room'));
+  await until(() => net.room.game, 8000);
+  await net.claim(BOT, { force: true });
+  S.set = true; S.screen = 'game';
+  render();
+  window.__pump = frame;      // the visible page drives this one, frame by frame
+}
+
+// The visible page: start or stop a partner for the other seat.
+function spawnPartner() {
+  if (S.partner || !net.role || !net.code || BOT) return;
+  const f = document.createElement('iframe');
+  f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+  f.style.cssText = 'position:fixed;left:0;top:0;width:4px;height:4px;opacity:0;border:0;pointer-events:none;';
+  f.src = `${location.pathname}?dev=1&bot=${OTHER[net.role]}&room=${net.code}`;
+  document.body.append(f);
+  S.partner = f;
+}
+function dropPartner() { if (S.partner) S.partner.remove(); S.partner = null; }
 
 function until(fn, ms) {
   return new Promise(res => {
@@ -203,6 +246,13 @@ function wire() {
   holdable($('title'), 2000, openTest);
   holdable($('hud-title'), 2000, openTest);
   $('t-close').onclick = tap(() => ($('o-test').hidden = true));
+  $('t-partner').onclick = tap(() => {
+    $('o-test').hidden = true;
+    if (S.practice) { dropPartner(); S.practice = false; net.pref('practice', null); toast('Practice partner off.'); return; }
+    S.practice = true; net.pref('practice', '1');
+    if (net.role) spawnPartner(); else if (!net.code) $('b-start').click();
+    toast('Practice partner on. It plays the other phone.', 3200);
+  });
   $('t-answers').onclick = tap(async () => {
     const g = net.room.game; if (!g) return;
     await net.write('game/answers', !g.answers); openTest();
@@ -256,6 +306,7 @@ async function pickSeat(role) {
   const ok = await net.claim(role, { force: st === 'away' }).catch(() => false);
   if (!ok) { $('role-err').textContent = 'That seat was just taken. Pick the other one.'; return; }
   fx.play('join'); fx.buzz(15);
+  if (S.practice) spawnPartner();
   go(S.set ? 'game' : 'getset');
 }
 
@@ -508,6 +559,7 @@ function openTest() {
     await net.goToRound(r, { keepHints: true });
   };
   for (const id of ['t-rounds', 't-answers', 't-skip', 't-reset', 't-forget']) $(id).hidden = !(net && net.code && net.role);
+  $('t-partner').textContent = `Practice partner: ${S.practice ? 'on' : 'off'}`;
   $('t-answers').textContent = `Show answers: ${g && g.answers ? 'on' : 'off'}`;
   const t = sensors.tilt();
   $('t-sense').textContent = `motion ${sensors.motion} · tilt ${t.x.toFixed(2)}, ${t.y.toFixed(2)} · wheel ${(sensors.wheel() * 57.3).toFixed(0)}°`;
@@ -525,6 +577,7 @@ function holdable(el, ms, fn) {
 
 async function leave() {
   destroyRound();
+  dropPartner(); S.practice = false; net.pref('practice', null);
   await net.leaveSeat();
   net.stopRoom(); net.forget();
   S.set = false; S.resume = false;
@@ -551,7 +604,7 @@ function onNet(type, data) {
     S._otherWas = !!(p && p.online);
   }
   if (type === 'seat-lost') {
-    destroyRound();
+    destroyRound(); dropPartner();
     S.set = false;
     toast(`${NAMES[data]}'s seat moved to another phone.`, 3500);
     go('role');
@@ -562,17 +615,19 @@ function onNet(type, data) {
 
 // ------------------------------------------------------------------ frame loop
 let last = performance.now();
-function loop(t) {
+function frame(t) {
   const dt = Math.min(0.05, Math.max(0, (t - last) / 1000));
   last = t;
-  snow.frame(dt, stage.W, stage.H, stage.dpr);
+  if (!BOT) snow.frame(dt, stage.W, stage.H, stage.dpr);
   const g = net && net.room.game;
+  if ((BOT || AUTOPLAY) && net) { try { bot.tick(dt, S, net); } catch (e) { console.error(e); } }
   if (S.round && S.screen === 'game') {
-    try { S.round.frame(dt); } catch (e) { console.error(e); }
-  } else if (stage.g) stage.clear();
-  if (g && S.screen === 'game') countdown(g);
-  requestAnimationFrame(loop);
+    try { S.round.frame(dt, !!BOT); } catch (e) { console.error(e); }
+  } else if (stage.g && !BOT) stage.clear();
+  if (g && S.screen === 'game' && !BOT) countdown(g);
+  if (S.partner) { try { S.partner.contentWindow.__pump?.(t); } catch { /* still loading */ } }
 }
+function loop(t) { frame(t); requestAnimationFrame(loop); }
 
 function countdown(g) {
   const o = $('o-count');
