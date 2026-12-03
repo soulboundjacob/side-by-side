@@ -64,8 +64,8 @@ import {
 	VectorKeyframeTrack,
 	SRGBColorSpace,
 	InstancedBufferAttribute
-} from './three.module.js?v=2612022130';
-import { toTrianglesDrawMode } from './BufferGeometryUtils.js?v=2612022130';
+} from './three.module.js?v=2612022155';
+import { toTrianglesDrawMode } from './BufferGeometryUtils.js?v=2612022155';
 // Side by Side: the skeleton-aware clone lives in another three.js file we do not ship;
 // the game has no skinned models, so a plain clone is equivalent here.
 const clone = ( object ) => object.clone();

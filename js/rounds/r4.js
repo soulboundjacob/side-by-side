@@ -10,11 +10,11 @@
 //
 // r4 state: n plated, turn (who cooks), flares done, fire 1 while flaring,
 //           toss { id, s, t0, from }, res { id, hit, x }, miss, won
-import { asset } from '../config.js?v=2612022130';
-import { Round } from './base.js?v=2612022130';
-import { gl } from '../gl.js?v=2612022130';
-import { clamp, ease } from '../stage.js?v=2612022130';
-import { Particles } from '../juice.js?v=2612022130';
+import { asset } from '../config.js?v=2612022155';
+import { Round } from './base.js?v=2612022155';
+import { gl } from '../gl.js?v=2612022155';
+import { clamp, ease } from '../stage.js?v=2612022155';
+import { Particles } from '../juice.js?v=2612022155';
 
 const PAN_Y = 492, PAN_HALF = 48, FLIGHT = 1.3, APEX = 250;
 const G = 8 * APEX / (FLIGHT * FLIGHT), VY = G * FLIGHT / 2;
@@ -288,7 +288,7 @@ export class R4 extends Round {
     key.position.set(cx - 2, 3.5, 9); key.target.position.set(cx, -3.4, 0); sc.add(key, key.target);
     key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
     Object.assign(key.shadow.camera, { left: -4, right: 4, top: 5, bottom: -5, near: 1, far: 20 });
-    key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02;
+    key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02; key.shadow.intensity = 0.5;      // soft kitchen shadows
     const tex = async k => {
       const m = art.meta[k]; if (!m) return null;
       const base = await (KTEX[m.f] || (KTEX[m.f] = loader.loadAsync(asset('assets/art/' + m.f))));
@@ -301,11 +301,14 @@ export class R4 extends Round {
     };
     const own = o => { const c = gl.shadows(o.clone()); c.traverse(q => { if (q.isMesh) q.material = q.material.clone(); }); sc.add(c); return c; };
     const G = { sc, cam: new T.PerspectiveCamera(30, 1, 0.5, 60), pan: own(KPROPS.pan), cook: own(KPROPS.crepe), fly: own(KPROPS.crepe), lid: own(KPROPS.lid), plates: [] };
+    // a crêpe never sits in shadow (the pan's rim was greying the one cooking), and only the one in the air casts any
+    const bright = (o, cast) => o.traverse(q => { if (q.isMesh) { q.receiveShadow = false; q.castShadow = cast; } });
+    bright(G.cook, false); bright(G.fly, true);
     const word = this.ctx.text.word;
     for (let k = 0; k < 3; k++) {
       const i = (this.role === 'ivy' ? 0 : 3) + k, x = (this.ox + SLOTS[k]) * U3;
       const plate = own(KPROPS.plate); plate.position.set(x, -1.43, 0.26);
-      const crepe = own(KPROPS.crepe); crepe.scale.setScalar(0.9);
+      const crepe = own(KPROPS.crepe); crepe.scale.setScalar(0.9); bright(crepe, false);
       const letter = new T.Mesh(new T.PlaneGeometry(0.4, 0.4), new T.MeshBasicMaterial({ map: await tex('choc_' + word[i]), transparent: true }));
       letter.position.set(x, -0.98, 0.3); sc.add(letter);
       G.plates.push({ i, x, crepe, letter });

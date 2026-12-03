@@ -27,8 +27,8 @@ export const PARK = {
   // solid landmarks (also walls)
   blocks: [
     { id: 'p1', x0: 24, y0: 22, x1: 132, y1: 104 },
-    { id: 'p3', x0: 136, y0: 470, x1: 196, y1: 526 },
-    { id: 'p4', x0: 598, y0: 262, x1: 640, y1: 296 },
+    { id: 'p3', x0: 116, y0: 452, x1: 196, y1: 526 },   // (both grown 2026-12-02 so the buildings have room to be buildings;
+    { id: 'p4', x0: 566, y0: 238, x1: 640, y1: 296 },   //  neither is on the route)
   ],
   // ponds: ellipses that send the ball back to the last lamp
   ponds: [
@@ -59,8 +59,8 @@ export const PARK = {
   signs: [
     { id: 'p1', x: 78, y: 120 },
     { id: 'p2', x: 176, y: 380 },
-    { id: 'p3', x: 166, y: 542 },
-    { id: 'p4', x: 619, y: 310 },
+    { id: 'p3', x: 156, y: 542 },
+    { id: 'p4', x: 603, y: 312 },
     { id: 'p5', x: 662, y: 540 },
   ],
 };
