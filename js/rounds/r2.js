@@ -13,11 +13,11 @@
 //   won  server time the last letter showed
 // live/aj  { x, y, h, v }  machine (h is unwrapped heading, radians)
 // live/ivy { g, b }        pedals
-import { Round } from './base.js?v=2612021950';
-import { gl } from '../gl.js?v=2612021950';
-import { Track, clamp } from '../stage.js?v=2612021950';
-import { RENDER_DELAY } from '../config.js?v=2612021950';
-import { Particles } from '../juice.js?v=2612021950';
+import { Round } from './base.js?v=2612021957';
+import { gl } from '../gl.js?v=2612021957';
+import { Track, clamp } from '../stage.js?v=2612021957';
+import { RENDER_DELAY } from '../config.js?v=2612021957';
+import { Particles } from '../juice.js?v=2612021957';
 
 const FIELD = { x0: 22, y0: 64, x1: 338, y1: 616, r: 78 };
 const CELL = 8, GW = 45, GH = 80;

@@ -9,11 +9,11 @@
 //   won   server time the last item went on                                      (AJ writes)
 // live/ivy { x, y, on }   the beam
 // live/aj  { x, y, i, d } AJ's finger, the item he carries (-1 for none), finger down
-import { Round } from './base.js?v=2612021950';
-import { gl } from '../gl.js?v=2612021950';
-import { Track, clamp, ease } from '../stage.js?v=2612021950';
-import { RENDER_DELAY } from '../config.js?v=2612021950';
-import { Particles, Punch, punchAbout } from '../juice.js?v=2612021950';
+import { Round } from './base.js?v=2612021957';
+import { gl } from '../gl.js?v=2612021957';
+import { Track, clamp, ease } from '../stage.js?v=2612021957';
+import { RENDER_DELAY } from '../config.js?v=2612021957';
+import { Particles, Punch, punchAbout } from '../juice.js?v=2612021957';
 
 // w, h: size as drawn; ay: where the peg sits in the sprite (0 = top)
 const ITEMS = [
@@ -427,7 +427,7 @@ export class R1 extends Round {
     const b = this.beamNow();
     let on = b.on && !this.st.won;
     if (this.flicker > 0) on = on && Math.random() < 0.5;
-    G.spot.intensity = on ? 95 : 0;
+    G.spot.intensity = on ? 15 : 0;      // 95 washed everything under the beam out to white
     G.spot.target.position.set(b.x * U3, -b.y * U3, 0);
     G.spot.angle = Math.atan(BEAM_R * 1.2 * U3 / G.spot.position.distanceTo(G.spot.target.position));
     let lightsOn = this.ctx.answers ? 0.45 : 0;
