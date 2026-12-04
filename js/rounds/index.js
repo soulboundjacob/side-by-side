@@ -1,8 +1,8 @@
-import { R1 } from './r1.js?v=2612031251';
-import { R2 } from './r2.js?v=2612031251';
-import { R3 } from './r3.js?v=2612031251';
-import { R4 } from './r4.js?v=2612031251';
-import { Finale } from './finale.js?v=2612031251';
+import { R1 } from './r1.js?v=2612041138';
+import { R2 } from './r2.js?v=2612041138';
+import { R3 } from './r3.js?v=2612041138';
+import { R4 } from './r4.js?v=2612041138';
+import { Finale } from './finale.js?v=2612041138';
 
 const ROUNDS = { 1: R1, 2: R2, 3: R3, 4: R4, 5: Finale };
 

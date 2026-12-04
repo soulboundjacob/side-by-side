@@ -12,6 +12,8 @@ export const sensors = {
   up: { x: 0, y: 0.7, z: 0.7 },   // world-up in device axes (x right, y toward the top edge, z out of the screen)
   cal: { x: 0, y: 0.7, z: 0.7 },  // the pose that counts as level
   wheel0: 0,
+  pitch0: Math.PI / 4,
+  _pitch: Math.PI / 4,
   lastOrient: 0,
   lastMotion: 0,
   acc: 0,                  // latest shake/flick strength (m/s^2 of non-gravity acceleration)
@@ -126,13 +128,29 @@ export const sensors = {
 
   calibrate() {
     this.cal = { ...this.up };
+    this.pitch0 = this.pitch();
     this.wheel0 = this.wheelRaw();
   },
 
+  // How far the top edge is raised, in radians: 0 lying flat, π/2 upright, more
+  // once the screen starts to face the floor. Held at its last value when the
+  // phone is rolled right onto its side, where this angle means nothing.
+  pitch() {
+    const u = this.up;
+    if (Math.hypot(u.y, u.z) > 0.35) this._pitch = Math.atan2(u.y, u.z);
+    return this._pitch;
+  },
+
   // Tilt relative to the calibrated pose, in screen terms: +x rolls right,
-  // +y rolls toward the bottom of the screen. Roughly sin(angle), so 0.3 ≈ 17°.
+  // +y rolls toward the bottom of the screen. 0.3 ≈ 17° on both axes.
+  // x is how far the right edge dips. y is the true angle the top edge has been
+  // raised or lowered since calibrating, so it has the same reach however the
+  // phone is held. (It used to be a difference of sines, which runs out as the
+  // hold nears upright: from a 60° hold there was almost no "down" left.)
   tilt() {
-    return { x: this.cal.x - this.up.x, y: this.up.y - this.cal.y };
+    let y = this.pitch() - this.pitch0;
+    if (y > Math.PI) y -= 2 * Math.PI; else if (y < -Math.PI) y += 2 * Math.PI;
+    return { x: this.cal.x - this.up.x, y };
   },
 
   wheelRaw() {

@@ -9,11 +9,11 @@
 //   won   server time the last item went on                                      (AJ writes)
 // live/ivy { x, y, on }   the beam
 // live/aj  { x, y, i, d } AJ's finger, the item he carries (-1 for none), finger down
-import { Round } from './base.js?v=2612031251';
-import { gl } from '../gl.js?v=2612031251';
-import { Track, clamp, ease } from '../stage.js?v=2612031251';
-import { RENDER_DELAY, asset } from '../config.js?v=2612031251';
-import { Particles, Punch, punchAbout } from '../juice.js?v=2612031251';
+import { Round } from './base.js?v=2612041138';
+import { gl } from '../gl.js?v=2612041138';
+import { Track, clamp, ease } from '../stage.js?v=2612041138';
+import { RENDER_DELAY, asset } from '../config.js?v=2612041138';
+import { Particles, Punch, punchAbout } from '../juice.js?v=2612041138';
 
 // w, h: size as drawn; ay: where the peg sits in the sprite (0 = top)
 const ITEMS = [
@@ -29,6 +29,7 @@ const hookX = i => 45 + 54 * i;
 const FLOOR_Y = 606;
 const FIG = { ivy: { x: 112, y: 588 }, aj: { x: 252, y: 588 } };
 const BEAM_R = 66;
+const MID = { x: 180, y: 330 }, GAIN_X = 520, GAIN_Y = 700;   // where a level phone aims, and px per unit of tilt
 const COLORS = { ivy: '#F08FAA', aj: '#8CCFF2' };
 
 const U3 = 0.01, D3 = 12;
@@ -59,7 +60,9 @@ export class R1 extends Round {
     this.punch = { ivy: new Punch(), aj: new Punch() };
     this.confettiAt = 0;
     this.ambience = null;
-    this.touchBeam = null;
+    this.touchBeam = null;                       // Ivy: where a finger on the screen puts the light
+    this.mid = { ...MID };                       // Ivy: where the light sits when the phone is level
+    this.calSeen = null;
     this.tooDarkT = 0;
     this.listen(ctx.net.watch('r1', v => this.onState(v || {})));
     this.listen(ctx.net.onLive(ctx.other, v => this.onLive(v)));
@@ -123,7 +126,7 @@ export class R1 extends Round {
   phase(p) {
     if (p === 'play') {
       this.ctx.countTip(this.role === 'ivy'
-        ? (this.ctx.motionOK() ? 'Hold your phone comfortably. That pose is the middle of the beam.' : 'Drag on your screen to aim.')
+        ? (this.ctx.motionOK() ? 'Hold your phone comfortably, then tilt to aim. You can drag the light too.' : 'Drag on your screen to aim.')
         : 'Get ready to grab.');
       this.buildControls();
       if (!this.ambience) this.ambience = this.ctx.fx.loop('wind_loop', 0.5).start();
@@ -174,15 +177,16 @@ export class R1 extends Round {
 
   updateIvy(dt) {
     const s = this.ctx.sensors;
-    if (s.live()) {
+    if (this.touchBeam) {
+      // A finger on the screen always wins: the light sits just above it.
+      this.beam.x = this.touchBeam.x; this.beam.y = this.touchBeam.y;
+    } else if (s.live()) {
+      if (s.cal !== this.calSeen) { this.calSeen = s.cal; this.mid = { ...MID }; }   // re-centred: back to the middle
       const t = s.tilt();
-      // Gains chosen so the whole room is reachable from a ~35° hold: raising the
-      // top edge to upright only adds ~0.43 to t.y, so vertical needs more gain.
-      const tx = clamp(180 + t.x * 520, 10, 350), ty = clamp(330 + t.y * 700, 24, 630);
+      // About 21° of tilt reaches the floor and 13° the hooks, from any hold.
+      const tx = clamp(this.mid.x + t.x * GAIN_X, 10, 350), ty = clamp(this.mid.y + t.y * GAIN_Y, 24, 630);
       this.beam.x += (tx - this.beam.x) * Math.min(1, dt * 18);
       this.beam.y += (ty - this.beam.y) * Math.min(1, dt * 18);
-    } else if (this.touchBeam) {
-      this.beam.x = this.touchBeam.x; this.beam.y = this.touchBeam.y;
     }
     this.beam.on = this.st.power === 1 ? 1 : 0;
     this.ctx.net.live({ x: Math.round(this.beam.x), y: Math.round(this.beam.y), on: this.beam.on });
@@ -241,7 +245,8 @@ export class R1 extends Round {
   down(p) {
     if (!this.running) return;
     if (this.role === 'ivy') {
-      if (!this.ctx.motionOK()) this.touchBeam = { x: clamp(p.x, 0, 360), y: clamp(p.y - 70, 20, 630) };
+      // Dragging aims the light too, with or without motion.
+      this.touchBeam = { x: clamp(p.x, 0, 360), y: clamp(p.y - 70, 20, 630) };
       return;
     }
     this.finger = { x: p.x, y: p.y, d: 1 };
@@ -267,7 +272,18 @@ export class R1 extends Round {
   }
 
   up(p) {
-    if (this.role === 'ivy') return;
+    if (this.role === 'ivy') {
+      // With motion on, letting go hands the light back to tilt from where the finger
+      // left it. Without motion it simply stays put.
+      const s = this.ctx.sensors;
+      if (this.touchBeam && s.live()) {
+        const t = s.tilt();
+        this.calSeen = s.cal;
+        this.mid = { x: this.beam.x - t.x * GAIN_X, y: this.beam.y - t.y * GAIN_Y };
+        this.touchBeam = null;
+      }
+      return;
+    }
     this.finger = this.finger ? { ...this.finger, d: 0 } : null;
     if (!this.carry) return;
     const c = this.carry; this.carry = null;
