@@ -13,6 +13,7 @@ export const sensors = {
   cal: { x: 0, y: 0.7, z: 0.7 },  // the pose that counts as level
   wheel0: 0,
   pitch0: Math.PI / 4,
+  dip0: 0,
   _pitch: Math.PI / 4,
   lastOrient: 0,
   lastMotion: 0,
@@ -129,6 +130,7 @@ export const sensors = {
   calibrate() {
     this.cal = { ...this.up };
     this.pitch0 = this.pitch();
+    this.dip0 = this.dip();
     this.wheel0 = this.wheelRaw();
   },
 
@@ -141,22 +143,34 @@ export const sensors = {
     return this._pitch;
   },
 
+  // How far the right side sits below the left, in radians.
+  dip() { return Math.asin(Math.max(-1, Math.min(1, -this.up.x))); },
+
   // Tilt relative to the calibrated pose, in screen terms: +x rolls right,
-  // +y rolls toward the bottom of the screen. 0.3 ≈ 17° on both axes.
-  // x is how far the right edge dips. y is the true angle the top edge has been
-  // raised or lowered since calibrating, so it has the same reach however the
-  // phone is held. (It used to be a difference of sines, which runs out as the
-  // hold nears upright: from a 60° hold there was almost no "down" left.)
+  // +y rolls toward the bottom of the screen. Radians on both axes (0.3 ≈ 17°).
+  // x is how much further the right side has dipped since calibrating; y is how
+  // much further the top edge has been raised. Both are true angles, so the reach
+  // is the same however the phone is held. (They used to be differences of sines,
+  // which run out: from a 60° hold there was almost no "down" left, and a phone
+  // leaned to one side had little travel left that way.)
+  // What gravity cannot feel: a phone held upright being turned about its long
+  // axis, like a door. Lowering one side works at every hold.
   tilt() {
     let y = this.pitch() - this.pitch0;
     if (y > Math.PI) y -= 2 * Math.PI; else if (y < -Math.PI) y += 2 * Math.PI;
-    return { x: this.cal.x - this.up.x, y };
+    return { x: this.dip() - this.dip0, y };
   },
 
+  // Steering-wheel reading in radians (+ = turned right). Held up, it is the true
+  // angle the phone is turned about the middle of the screen. Laid flatter, that
+  // turn fades from what gravity can feel, and the reading slides over to how far
+  // the right side dips. The 0.5 sets how fast: with it a flat phone reads a dip
+  // at twice its angle, and a phone at 45° reads a turn at 0.9 of its angle.
+  // (It used to divide by the upright part alone, so a nearly flat phone read 20°
+  // of dip as 77° of wheel, with a jump where it changed over to a flat rule.)
   wheelRaw() {
     const u = this.up;
-    if (Math.hypot(u.x, u.y) < 0.3) return Math.asin(Math.max(-1, Math.min(1, -u.x)));
-    return Math.atan2(-u.x, u.y);
+    return Math.atan2(-u.x, Math.hypot(u.y, 0.5 * u.z));
   },
 
   // Steering-wheel angle in radians from the calibrated pose (+ = turned right).
